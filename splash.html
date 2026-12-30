@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0055FF">
+<title>AU ESPORTZ</title>
+
+<!-- FIREBASE (only to check who is logged in) -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<style>
+:root{--blue:#0055FF;--yellow:#FFC93C;--lilac:#F1EEFF;--black:#0B0B12;--bg:#f2f5fc;--card:#fff;--ink:#0b1b4a;--ty:60px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;outline:none;}
+html,body{height:100%;background:var(--blue);font-family:system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.phone{position:relative;width:min(100vw,380px);height:min(88vh,760px);overflow:hidden;background:var(--blue)}
+@media(min-width:500px){.phone{border-radius:28px}}
+.splash{position:absolute;inset:0;background:var(--blue);z-index:1}
+.box{position:absolute;left:50%;top:50%;width:176px;height:177px;margin:-88.5px 0 0 -88px;transform-origin:50% 50%}
+.splash svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.s{fill:none;stroke:#fff;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.f{opacity:0}
+.sh{opacity:0}
+.dot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;opacity:0;z-index:2}
+.play .s{animation-name:draw;animation-timing-function:ease-in-out;animation-fill-mode:forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.play .f{animation:fi .6s 1.15s ease-out forwards}
+.play .st{animation:so .5s 1.5s forwards}
+@keyframes so{to{opacity:0}}
+@keyframes fi{to{opacity:1}}
+.play .sh{animation:sh1 .7s 1.85s ease-in-out forwards,sh2 .45s 2.5s ease-in-out forwards,off .01s 2.95s forwards}
+@keyframes sh1{from{opacity:1;transform:translateX(520px)}to{opacity:1;transform:translateX(-520px)}}
+@keyframes sh2{from{opacity:1;transform:translateX(520px)}to{opacity:1;transform:translateX(-520px)}}
+@keyframes off{to{opacity:0}}
+.play .box{animation:sq .32s 2.95s cubic-bezier(.6,0,.9,.5) forwards}
+@keyframes sq{60%{opacity:1}100%{transform:scale(.07,.05);opacity:0}}
+.play .dot{animation:pop .12s 3.2s forwards,mv .8s 3.2s forwards,fadeDot .4s 3.9s cubic-bezier(.2,1,.3,1) forwards}
+@keyframes pop{to{opacity:1}}
+@keyframes mv{0%{top:50%;animation-timing-function:ease-out}28%{top:calc(50% + 70px);animation-timing-function:cubic-bezier(.5,0,.2,1)}100%{top:var(--ty);opacity:1}}
+@keyframes fadeDot{0%{transform:scale(1);opacity:1}100%{transform:scale(40);opacity:0}}
+.phone{width:100vw;height:100vh;height:100dvh;margin:0 auto;border-radius:0!important}
+@media(min-width:500px){.phone{width:380px;height:min(92vh,780px);margin:4vh auto;border-radius:28px!important}html,body{background:var(--blue)}}
+</style>
+</head>
+<body>
+<!-- SPLASH: only the logo animation. After it, the app decides where to go:
+     logged in  -> home.html
+     logged out -> index.html (Continue with Google) -->
+<div class="phone" id="p">
+ <div class="splash"><div class="box">
+    <svg class="st" id="stroke" viewBox="0 0 416 418.4"></svg>
+    <svg viewBox="0 0 416 418.4">
+        <defs>
+          <clipPath id="c"></clipPath>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7f8ba0" stop-opacity="0"/>
+            <stop offset=".25" stop-color="#7f8ba0"/>
+            <stop offset=".417" stop-color="#cfd6e2"/>
+            <stop offset=".5" stop-color="#fff"/>
+            <stop offset=".583" stop-color="#cfd6e2"/>
+            <stop offset=".75" stop-color="#7f8ba0"/>
+            <stop offset="1" stop-color="#7f8ba0" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g class="f" id="fill"></g>
+        <g clip-path="url(#c)"><g class="sh"><rect x="60" y="-10" width="300" height="440" fill="url(#g)" transform="skewX(-18)"/></g></g>
+    </svg>
+ </div><div class="dot"></div></div>
+</div>
+
+<script>
+// ===== Where to go after the animation (change names here only) =====
+var HOME_PAGE  = 'home.html';
+var LOGIN_PAGE = 'index.html';
+var ANIM_MS    = 4400;   // logo animation length (ms) - do not shorten, it cuts the animation
+var MAX_WAIT   = 9000;   // if the check takes too long, decide from the saved profile
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBF2FID4SXBjvfeIYD5J2yQTsIQ3mSjEfk",
+    authDomain: "au-esport-016.firebaseapp.com",
+    projectId: "au-esport-016",
+    storageBucket: "au-esport-016.firebasestorage.app",
+    messagingSenderId: "211192555070",
+    appId: "1:211192555070:web:d95dcc3a7318c4c9e9536f"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// ===== Logo animation (same drawing as before) =====
+(function(){
+var LP=[
+["M278.3 302.8L309.6 348.9L329.3 355.4L344.5 357.8L353.8 357.8L362.6 356.6L375.8 353.0L382.7 349.7L367.8 327.3L325.3 266.6L324.4 266.6L311.6 280.3L303.6 287.1L290.7 295.9Z",.17,1.10],
+["M135.7 302.4L124.5 296.7L110.8 287.5L104.4 282.3L89.1 266.6L30.1 349.3L34.1 351.8L40.6 354.2L49.8 356.6L58.6 357.8L69.5 357.8L78.7 356.6L89.5 354.2L104.0 349.3L135.7 303.6Z",.17,1.10],
+["M195.2 106.8L187.9 110.8L181.9 117.7L149.0 173.9L129.7 205.6L129.7 208.0L130.9 212.0L137.3 225.3L142.9 232.9L150.2 240.1L155.4 244.1L164.2 248.6L180.7 218.8L205.6 171.1L207.2 169.5L247.8 246.1L250.2 249.0L261.8 241.7L273.1 230.5L277.5 224.1L280.7 217.6L283.9 208.4L283.9 205.6L253.4 154.2L238.5 127.7L229.3 113.2L223.7 108.8L215.2 105.6L202.0 105.2Z",.17,1.10],
+["M362.2 0.0L357.0 4.4L316.4 44.2L303.2 55.4L288.3 65.5L288.7 67.1L295.9 76.7L295.9 202.8L293.5 214.8L288.3 226.9L281.9 236.5L273.1 245.7L265.4 251.8L257.8 256.6L248.6 261.0L238.1 264.6L224.9 267.4L212.8 268.6L200.0 268.6L186.7 267.0L174.7 264.2L159.0 258.2L151.8 254.2L140.9 246.1L132.1 236.9L124.5 225.3L120.1 212.8L118.5 203.2L118.5 76.7L126.1 65.9L111.6 55.8L99.2 45.4L57.0 4.0L52.6 0.4L56.6 15.3L57.8 24.9L57.8 34.1L56.6 43.8L52.2 58.6L46.6 69.1L40.6 76.7L40.6 77.9L45.0 83.1L49.8 91.6L52.6 100.8L53.4 106.4L53.4 202.4L81.5 244.1L96.0 262.6L107.2 274.3L118.5 283.5L130.1 291.1L140.9 296.7L153.0 301.6L167.0 305.6L181.9 308.4L193.1 309.6L212.8 310.0L228.1 308.8L244.5 306.0L255.4 303.2L272.6 296.7L285.1 290.3L295.5 283.5L306.8 274.3L316.0 265.0L327.7 251.0L340.9 232.5L361.0 202.0L361.0 106.4L362.2 98.8L364.6 91.6L367.8 85.5L374.2 77.1L369.4 71.5L363.4 61.4L358.6 47.8L357.0 38.5L357.0 20.9L357.8 15.7Z",.17,1.10],
+["M0.0 366.6L0.0 408.0L0.8 409.6L44.6 409.6L46.2 408.0L51.8 399.1L13.7 398.7L13.3 393.5L14.1 392.7L41.0 392.7L41.4 383.1L14.5 382.7L13.3 381.9L13.3 377.5L14.1 376.6L44.6 376.6L51.8 367.8L52.6 366.2L52.2 365.8L0.8 365.8Z",.47,.47],
+["M61.0 372.2L60.6 386.3L67.5 392.7L98.8 392.7L99.6 393.5L100.0 397.5L99.2 398.7L68.7 398.7L67.1 399.5L60.2 408.8L60.6 409.6L104.8 409.6L112.4 402.7L112.8 388.7L106.4 382.7L75.1 382.7L73.5 381.1L73.5 377.9L74.3 376.6L105.6 376.6L112.4 367.8L113.2 365.4L68.7 365.4Z",.53,.47],
+["M122.9 418.0L126.1 416.4L136.1 408.8L136.1 396.7L136.9 395.9L165.0 395.9L168.2 393.5L172.7 389.1L172.3 371.8L165.0 365.4L123.3 365.4Z M136.1 377.5L136.9 376.6L158.6 376.6L159.4 377.5L159.4 384.3L158.6 385.1L136.9 385.1L136.1 384.3Z",.59,.47],
+["M181.9 373.0L181.9 402.3L189.5 409.6L224.5 410.0L225.7 409.6L232.9 402.7L233.3 373.0L225.3 365.4L189.9 365.4Z M195.2 377.5L196.0 376.6L219.2 376.6L220.0 377.9L220.0 397.9L219.2 398.7L196.0 398.7L195.2 397.9Z",.65,.47],
+["M242.9 366.2L243.3 409.6L255.4 409.6L255.8 395.5L260.6 394.7L264.6 395.1L279.5 409.6L295.1 409.6L281.5 395.9L281.9 395.1L286.7 394.7L293.1 389.1L293.1 372.6L286.3 365.8L243.7 365.4Z M255.8 377.5L256.6 376.6L279.1 376.6L279.9 377.5L279.9 383.5L277.5 384.7L257.4 384.7L255.8 383.5Z",.71,.47],
+["M303.2 365.4L303.2 376.6L318.0 376.6L319.2 377.9L319.2 408.8L330.1 417.2L332.1 418.0L332.1 377.5L332.9 376.6L348.9 376.6L348.9 365.4Z",.77,.47],
+["M359.4 365.8L362.2 374.2L363.8 376.2L391.5 376.2L392.3 377.1L360.6 401.1L361.0 409.2L410.4 408.8L415.2 399.9L415.2 398.7L385.5 398.3L385.1 397.5L415.2 374.6L415.2 365.4Z",.83,.47]
+];
+var NS="http://www.w3.org/2000/svg";
+function mk(parent,d,attrs){const e=document.createElementNS(NS,"path");e.setAttribute("d",d);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+var stroke=document.getElementById("stroke"),fillG=document.getElementById("fill"),clip=document.getElementById("c");
+LP.forEach(([d,delay,dur])=>{
+  const s=mk(stroke,d,{class:"s",pathLength:"1"});
+  s.style.animationDelay=delay+"s";s.style.animationDuration=dur+"s";
+  mk(fillG,d,{fill:"#fff","fill-rule":"evenodd"});
+  mk(clip,d,{"clip-rule":"evenodd"});
+});
+})();
+var P = document.getElementById('p');
+var T0 = Date.now();
+setTimeout(function(){ P.classList.add('play'); }, 500);
+
+// ===== Decide the destination =====
+var dest = null, leaving = false;
+
+function clearLocalUser() {
+  ["active_user","aero_fullname","aero_username","aero_email","aero_wallet"].forEach(function(k){ localStorage.removeItem(k); });
+}
+function savedProfileOk() {
+  var au = localStorage.getItem('active_user');
+  return !!(au && au !== 'null' && au.length > 10);
+}
+function saveLocalUser(u) {
+  var slim = { uid: u.uid, fullName: u.fullName, username: (u.username || '').toLowerCase(), email: u.email || '' };
+  localStorage.setItem('active_user', JSON.stringify(slim));
+  localStorage.setItem('aero_fullname', slim.fullName || 'USER');
+  localStorage.setItem('aero_username', slim.username);
+  localStorage.setItem('aero_email', slim.email);
+  localStorage.removeItem('aero_wallet');
+}
+
+var unsub = auth.onAuthStateChanged(async function(user) {
+  unsub();
+  if (!user) { clearLocalUser(); dest = LOGIN_PAGE; return; }
+  try {
+    var snap = await db.collection('users').doc(user.uid).get();
+    if (!snap.exists) { dest = LOGIN_PAGE; return; }      // signed in, profile not created yet
+    var d = snap.data();
+    if (d.status && d.status !== 'active') {
+      await auth.signOut();
+      clearLocalUser();
+      dest = LOGIN_PAGE;
+      window.__blocked = true;
+      return;
+    }
+    saveLocalUser(d);
+    dest = HOME_PAGE;
+  } catch (e) {
+    // offline / temporary error: continue with the saved profile if there is one
+    dest = savedProfileOk() ? HOME_PAGE : LOGIN_PAGE;
+  }
+});
+
+function go() {
+  if (leaving) return;
+  if (dest === null) {
+    if (Date.now() - T0 < MAX_WAIT) return;                 // still checking
+    dest = savedProfileOk() ? HOME_PAGE : LOGIN_PAGE;       // too slow: use saved profile
+  }
+  leaving = true;
+  if (window.__blocked) alert('Your account is not active. Please contact support.');
+  window.location.replace(dest);                            // replace = Back button never returns here
+}
+setInterval(function() { if (Date.now() - T0 >= ANIM_MS + 500) go(); }, 100);
+</script>
+</body>
+</html>
