@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AU Esportz - Profile</title>
+
+    <!-- Firebase Compat SDK 10.8.0 (App, Auth, Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royalBlue: '#0055FF',
+                        sunflower: '#FFC93C',
+                        lilac: '#F1EEFF',
+                        ink: '#0B0B12',
+                        bgMain: '#F1EEFF',
+                        bgCard: '#FFFFFF',
+                        textDark: '#0B0B12',
+                        textMuted: '#6B7280',
+                        borderLight: '#E5E7EB',
+                        danger: '#FA1E1E'
+                    },
+                    fontFamily: {
+                        esports: ['Teko', 'sans-serif'],
+                        body: ['Inter', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'raised': '0 8px 24px rgba(11, 11, 18, 0.08)',
+                        'icon-box': '0 4px 10px rgba(0, 85, 255, 0.10)',
+                        'colored-glow': '0 8px 16px rgba(0, 85, 255, 0.16)',
+                        'sunflower-glow': '0 8px 20px rgba(255, 201, 60, 0.45)',
+                        'header-blue': '0 8px 20px rgba(0, 85, 255, 0.20)'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #F1EEFF;
+            color: #0B0B12;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+        .font-esports { font-family: 'Teko', sans-serif; text-transform: uppercase; }
+        .font-esports.normal-case { text-transform: none; }
+        ::-webkit-scrollbar { display: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; display: block; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .slide-right { animation: slideRight 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .pop-animate { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .toast-animate-bottom { animation: slideUpToast 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUpToast { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .auth-input {
+            background: #F1EEFF;
+            border: 1.5px solid #E5E7EB;
+            color: #0B0B12;
+            padding: 14px 18px;
+            border-radius: 16px;
+            width: 100%;
+            transition: all 0.2s ease;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.3px;
+            outline: none;
+        }
+        .auth-input:focus {
+            border-color: #0055FF;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(0, 85, 255, 0.12);
+        }
+        .auth-input-locked {
+            background: #F1EEFF;
+            border: 1.5px solid #E5E7EB;
+            color: #0B0B12;
+            -webkit-text-fill-color: #0B0B12;
+            opacity: 1;
+            padding: 14px 40px 14px 18px;
+            border-radius: 16px;
+            width: 100%;
+            font-weight: 700;
+            font-size: 15px;
+            pointer-events: none;
+            outline: none;
+        }
+
+        .input-error {
+            border-color: #FA1E1E !important;
+            background-color: #FFF5F5 !important;
+            box-shadow: 0 0 0 3px rgba(250, 30, 30, 0.14) !important;
+        }
+        .logo-error {
+            border-color: #FA1E1E !important;
+            box-shadow: 0 0 0 3px rgba(250, 30, 30, 0.25) !important;
+        }
+
+        .btn-primary-yellow {
+            background-color: #FFC93C;
+            color: #0B0B12;
+            box-shadow: 0 8px 20px rgba(255, 201, 60, 0.45);
+        }
+        .btn-primary-yellow:disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .scale-btn { transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .scale-btn:active { transform: scale(0.95); }
+
+        .svg-fit { display: flex; align-items: center; justify-content: center; overflow: visible; }
+        .svg-fit svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; object-fit: contain; }
+
+        /* Reusable Admin-style Bottom Navigation */
+        .au-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 50;
+            background-color: #FFFFFF;
+            border-top: 1px solid #E5E7EB;
+            box-shadow: 0 -4px 16px rgba(11, 11, 18, 0.06);
+            height: calc(4rem + env(safe-area-inset-bottom));
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .au-nav-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+            height: 4rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 0.5rem;
+        }
+        .au-nav-item {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            color: #6B7280;
+            cursor: pointer;
+            user-select: none;
+        }
+        .au-nav-item i {
+            font-size: 22px;
+            line-height: 1;
+        }
+        .au-nav-label {
+            display: none;
+            font-size: 9px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            line-height: 1;
+        }
+        .au-nav-item.active {
+            color: #0055FF;
+        }
+        .au-nav-item.active .au-nav-label {
+            display: block;
+        }
+
+        .au-page-scroll {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+
+        .chat-admin-bubble {
+            background: #FFFFFF;
+            color: #0B0B12;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 4px 10px rgba(11, 11, 18, 0.05);
+        }
+        .chat-admin-bubble .time-text { color: #6B7280; }
+
+        @keyframes shimmer { 0% { background-position: -1000px 0; } 100% { background-position: 1000px 0; } }
+        .skeleton-shimmer {
+            animation: shimmer 2s infinite linear;
+            background: linear-gradient(to right, #e5e7eb 4%, #f3f4f6 25%, #e5e7eb 36%);
+            background-size: 1000px 100%;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] relative flex flex-col bg-lilac text-ink">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 w-auto max-w-[90%] z-[9999] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    <!-- MAIN PROFILE SCREEN -->
+    <div id="screen-profile-main" class="flex flex-col h-full w-full">
+
+        <!-- BLUE HEADER (MY PROFILE + WALLET PILL) -->
+        <header class="w-full h-16 z-40 bg-royalBlue shadow-header-blue shrink-0">
+            <div class="max-w-md mx-auto h-full px-5 flex items-center justify-between">
+                <h1 class="font-esports text-[28px] font-bold text-white uppercase tracking-wider leading-none m-0">MY PROFILE</h1>
+
+                <div class="bg-white pl-3 pr-1 py-1 rounded-full flex items-center gap-2 shadow-icon-box cursor-pointer scale-btn shrink-0" onclick="delayedNav('wallet.html')">
+                    <i class="fa-solid fa-wallet text-royalBlue text-sm"></i>
+                    <span class="font-black text-sm text-ink wallet-balance-text mr-1" id="wallet-balance">₹ 0</span>
+                    <div class="bg-royalBlue rounded-full w-6 h-6 flex items-center justify-center">
+                        <i class="fa-solid fa-plus text-white text-[11px] font-black"></i>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SCROLLABLE CONTENT -->
+        <div class="flex-1 overflow-y-auto px-4 pt-5 max-w-md mx-auto w-full custom-scrollbar au-page-scroll">
+
+            <!-- PROFILE CARD -->
+            <div class="bg-white rounded-3xl p-6 shadow-raised flex flex-col items-center relative z-10 border border-white">
+                <div class="relative inline-block mb-2">
+                    <div class="w-24 h-24 rounded-full bg-royalBlue border-[3px] border-white shadow-icon-box overflow-hidden flex items-center justify-center relative">
+                        <div id="profile-img-container" class="w-full h-full flex items-center justify-center bg-royalBlue svg-fit p-1">
+                            <svg viewBox="200 120 830 840" class="w-full h-full" style="transform: scale(0.8);" xmlns="http://www.w3.org/2000/svg">
+                                <defs><path id="blade-avatar" d="M332,790 C365,835 405,862 449,881 L370,996 C320,1020 230,1015 185,998 Z"/></defs>
+                                <g fill="#ffffff">
+                                    <path d="M240,125 L335,218 C365,248 395,275 425,291 L405,319 V620 C405,725 505,796 626,796 C747,796 847,725 847,620 V319 L827,291 C857,275 887,248 917,218 L1013,125 C998,160 996,190 998,205 C1000,255 1018,295 1043,320 C1020,343 1009,370 1009,400 V630 C970,690 940,730 922,758 C852,850 752,898 626,898 C500,898 400,850 330,758 C312,730 282,690 243,630 V400 C243,370 232,343 210,320 C240,290 254,250 254,200 C254,170 250,145 240,125 Z"/>
+                                    <path d="M432,640 L566,415 C580,395 605,388 626,388 C647,388 674,395 688,415 L818,642 C808,690 772,727 732,747 L626,547 L520,747 C480,727 445,690 432,640 Z"/>
+                                    <use href="#blade-avatar"/>
+                                    <use href="#blade-avatar" transform="translate(1252,0) scale(-1,1)"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div id="profile-avatar-loader" class="hidden absolute inset-0 bg-ink/55 flex items-center justify-center z-20">
+                            <i class="fa-solid fa-circle-notch fa-spin text-sunflower text-2xl"></i>
+                        </div>
+                    </div>
+                    <label id="profile-camera-label" for="img-upload" class="absolute bottom-0 right-0 bg-sunflower w-8 h-8 rounded-full cursor-pointer border-[3px] border-white flex items-center justify-center shadow-icon-box scale-btn">
+                        <i class="fa-solid fa-camera text-[11px] text-ink"></i>
+                    </label>
+                    <input type="file" id="img-upload" class="hidden" accept="image/jpeg,image/png,image/webp" onchange="aeroPreviewProfileImage(event)">
+                </div>
+
+                <h2 class="text-2xl font-black text-ink m-0 text-center" id="profile-name">USER</h2>
+                <p class="text-textMuted text-xs font-semibold mt-0.5">@<span id="profile-username" class="lowercase">user</span></p>
+
+                <div class="flex gap-2 mt-4 w-full justify-center">
+                    <div class="bg-lilac px-2.5 py-1.5 rounded-xl flex items-center w-[80%] min-w-[210px] border border-borderLight">
+                        <div class="bg-white w-7 h-7 rounded-lg flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-envelope text-royalBlue text-[11px]"></i>
+                        </div>
+                        <span class="text-[11px] text-ink font-bold truncate flex-1 mx-2 text-center" id="profile-email">...</span>
+                        <i class="fa-solid fa-lock text-textMuted text-[10px] shrink-0 mr-1"></i>
+                    </div>
+                </div>
+
+                <div class="w-full bg-lilac rounded-2xl p-4 mt-5 flex justify-between items-center border border-borderLight">
+                    <div class="text-center w-1/2 px-1">
+                        <p class="text-[9px] text-royalBlue font-black uppercase tracking-wider mb-1">In-Game Name</p>
+                        <p class="text-sm font-bold text-ink truncate" id="profile-ign">Not Set</p>
+                    </div>
+                    <div class="w-px h-8 bg-borderLight"></div>
+                    <div class="text-center w-1/2 px-1">
+                        <p class="text-[9px] text-royalBlue font-black uppercase tracking-wider mb-1">Free Fire UID</p>
+                        <p class="text-sm font-bold text-ink truncate" id="profile-uid">Not Set</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAREER STATS -->
+            <h3 class="font-esports text-3xl font-bold text-royalBlue mb-3 mt-6 uppercase tracking-wide">Career Stats</h3>
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div class="bg-white rounded-2xl p-4 flex flex-col items-center justify-center shadow-raised border border-white scale-btn">
+                    <div class="w-12 h-12 rounded-full bg-royalBlue flex items-center justify-center mb-2 shadow-colored-glow">
+                        <i class="fa-solid fa-gamepad text-white text-lg"></i>
+                    </div>
+                    <p class="text-[9px] text-textMuted font-bold uppercase tracking-wider text-center mt-1">Matches</p>
+                    <p class="text-xl font-black text-ink leading-none mt-1" id="stat-matches">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 flex flex-col items-center justify-center shadow-raised border border-white scale-btn">
+                    <div class="w-12 h-12 rounded-full bg-sunflower flex items-center justify-center mb-2 shadow-sunflower-glow">
+                        <i class="fa-solid fa-trophy text-ink text-lg"></i>
+                    </div>
+                    <p class="text-[9px] text-textMuted font-bold uppercase tracking-wider text-center mt-1">Booyahs</p>
+                    <p class="text-xl font-black text-ink leading-none mt-1" id="stat-booyahs">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 flex flex-col items-center justify-center shadow-raised border border-white scale-btn">
+                    <div class="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center mb-2 shadow-colored-glow">
+                        <i class="fa-solid fa-money-bill-wave text-white text-lg"></i>
+                    </div>
+                    <p class="text-[9px] text-textMuted font-bold uppercase tracking-wider text-center mt-1">Winnings</p>
+                    <p class="text-xl font-black text-ink leading-none mt-1">₹<span id="stat-winnings">0</span></p>
+                </div>
+            </div>
+
+            <!-- CREATE TEAM / MY TEAM ROW -->
+            <div class="bg-white rounded-2xl p-4 mb-6 flex justify-between items-center shadow-raised cursor-pointer border border-white scale-btn" onclick="delayedAction(() => aeroOpenScreen('screen-create-team'))">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-12 h-12 rounded-full bg-royalBlue overflow-hidden flex items-center justify-center shrink-0 shadow-colored-glow p-0.5" id="display-team-logo-box">
+                        <div id="display-team-icon" class="w-full h-full flex items-center justify-center svg-fit">
+                            <svg viewBox="200 120 830 840" class="w-full h-full" style="transform: scale(0.8);" xmlns="http://www.w3.org/2000/svg">
+                                <defs><path id="blade-team-row" d="M332,790 C365,835 405,862 449,881 L370,996 C320,1020 230,1015 185,998 Z"/></defs>
+                                <g fill="#ffffff">
+                                    <path d="M240,125 L335,218 C365,248 395,275 425,291 L405,319 V620 C405,725 505,796 626,796 C747,796 847,725 847,620 V319 L827,291 C857,275 887,248 917,218 L1013,125 C998,160 996,190 998,205 C1000,255 1018,295 1043,320 C1020,343 1009,370 1009,400 V630 C970,690 940,730 922,758 C852,850 752,898 626,898 C500,898 400,850 330,758 C312,730 282,690 243,630 V400 C243,370 232,343 210,320 C240,290 254,250 254,200 C254,170 250,145 240,125 Z"/>
+                                    <path d="M432,640 L566,415 C580,395 605,388 626,388 C647,388 674,395 688,415 L818,642 C808,690 772,727 732,747 L626,547 L520,747 C480,727 445,690 432,640 Z"/>
+                                    <use href="#blade-team-row"/>
+                                    <use href="#blade-team-row" transform="translate(1252,0) scale(-1,1)"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <img id="display-team-avatar-img" src="" alt="Team Logo" class="w-full h-full object-cover hidden">
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[9px] text-royalBlue font-bold uppercase tracking-widest mb-0.5" id="team-label-small">My Esports Team</p>
+                        <h4 class="font-black text-lg text-ink leading-none m-0 truncate" id="team-name-display">CREATE TEAM</h4>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-ink text-lg mr-1 shrink-0"></i>
+            </div>
+
+            <!-- MENU LIST -->
+            <div class="space-y-3 mb-6">
+                <div onclick="delayedAction(aeroOpenEditProfile)" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-user-pen text-royalBlue text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">Edit Profile</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(aeroOpenSupportModal)" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-headset text-green-600 text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">Customer Support</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(() => aeroOpenScreen('screen-tutorial'))" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-brands fa-youtube text-red-600 text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">App Tutorial</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(() => aeroOpenScreen('screen-privacy'))" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-file-lines text-royalBlue text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">Privacy Policy</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(() => aeroOpenScreen('screen-tc'))" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-file-signature text-amber-500 text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">Terms & Conditions</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(() => aeroOpenScreen('screen-rules'))" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-file-contract text-red-600 text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">Rules & Regulations</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+
+                <div onclick="delayedAction(() => aeroOpenScreen('screen-about'))" class="bg-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer border border-white scale-btn">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight"><i class="fa-solid fa-circle-info text-royalBlue text-lg"></i></div>
+                        <span class="text-sm font-bold text-ink">About Us & Socials</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm"></i>
+                </div>
+            </div>
+
+            <!-- MINI ADMIN DASHBOARD (CONDITIONAL - SHOWN ONLY IF admins/{uid}.role === 'mini') -->
+            <button onclick="delayedNav('mini_admin.html')" id="btn-mini-admin" class="hidden w-full bg-royalBlue text-white rounded-xl p-4 shadow-[0_8px_20px_rgba(0,85,255,0.3)] flex items-center justify-between mb-4 scale-btn">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-user-shield text-sunflower text-xl"></i>
+                    <span class="text-sm font-black uppercase tracking-wide mt-0.5">Mini Admin Dashboard</span>
+                </div>
+                <i class="fa-solid fa-chevron-right text-white text-sm"></i>
+            </button>
+
+            <!-- LOGOUT BUTTON (STAYS RED) -->
+            <button onclick="delayedAction(aeroConfirmLogout)" class="w-full bg-[#FA1E1E] text-white rounded-xl p-4 shadow-[0_8px_20px_rgba(250,30,30,0.35)] flex items-center justify-center gap-3 scale-btn">
+                <i class="fa-solid fa-arrow-right-from-bracket text-white text-xl"></i>
+                <span class="font-esports text-3xl font-bold uppercase tracking-wide leading-none mt-1">LOGOUT</span>
+            </button>
+
+            <p class="text-center text-[11px] text-textMuted mt-4 mb-2 font-medium">AU Esportz • Version 1.0.0</p>
+        </div>
+
+        <!-- REUSABLE ADMIN-STYLE BOTTOM NAVIGATION -->
+        <nav class="au-nav" aria-label="Primary Navigation">
+            <div class="au-nav-inner">
+                <div onclick="delayedNav('home.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="au-nav-label">Home</span>
+                </div>
+                <div onclick="delayedNav('matches.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span class="au-nav-label">Matches</span>
+                </div>
+                <div onclick="delayedNav('rank.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span class="au-nav-label">Rank</span>
+                </div>
+                <div onclick="delayedNav('wallet.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span class="au-nav-label">Wallet</span>
+                </div>
+                <div class="au-nav-item active scale-btn">
+                    <i class="fa-solid fa-user"></i>
+                    <span class="au-nav-label">Profile</span>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <!-- CREATE TEAM SCREEN -->
+    <div id="screen-create-team" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-create-team')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">CREATE TEAM</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 custom-scrollbar pb-10 space-y-5 max-w-md mx-auto w-full">
+            <div class="bg-white rounded-3xl p-6 shadow-raised border border-white flex flex-col items-center space-y-5">
+                <div class="relative inline-block">
+                    <div id="team-logo-circle" class="w-24 h-24 rounded-full bg-royalBlue border-[3px] border-white shadow-icon-box overflow-hidden flex items-center justify-center relative transition-all">
+                        <div id="team-avatar-icon" class="w-full h-full flex items-center justify-center bg-royalBlue svg-fit p-1">
+                            <svg viewBox="200 120 830 840" class="w-full h-full" style="transform: scale(0.8);" xmlns="http://www.w3.org/2000/svg">
+                                <defs><path id="blade-team-edit" d="M332,790 C365,835 405,862 449,881 L370,996 C320,1020 230,1015 185,998 Z"/></defs>
+                                <g fill="#ffffff">
+                                    <path d="M240,125 L335,218 C365,248 395,275 425,291 L405,319 V620 C405,725 505,796 626,796 C747,796 847,725 847,620 V319 L827,291 C857,275 887,248 917,218 L1013,125 C998,160 996,190 998,205 C1000,255 1018,295 1043,320 C1020,343 1009,370 1009,400 V630 C970,690 940,730 922,758 C852,850 752,898 626,898 C500,898 400,850 330,758 C312,730 282,690 243,630 V400 C243,370 232,343 210,320 C240,290 254,250 254,200 C254,170 250,145 240,125 Z"/>
+                                    <path d="M432,640 L566,415 C580,395 605,388 626,388 C647,388 674,395 688,415 L818,642 C808,690 772,727 732,747 L626,547 L520,747 C480,727 445,690 432,640 Z"/>
+                                    <use href="#blade-team-edit"/>
+                                    <use href="#blade-team-edit" transform="translate(1252,0) scale(-1,1)"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <img id="team-avatar-img-tag" src="" alt="Team Logo Preview" class="w-full h-full object-cover hidden">
+                        <div id="team-logo-loader" class="hidden absolute inset-0 bg-ink/55 flex items-center justify-center z-20">
+                            <i class="fa-solid fa-circle-notch fa-spin text-sunflower text-2xl"></i>
+                        </div>
+                    </div>
+                    <label id="team-camera-label" for="team-logo-upload" class="absolute bottom-0 right-0 bg-sunflower w-8 h-8 rounded-full cursor-pointer border-[3px] border-white flex items-center justify-center shadow-icon-box scale-btn">
+                        <i class="fa-solid fa-camera text-[11px] text-ink"></i>
+                    </label>
+                    <input type="file" id="team-logo-upload" class="hidden" accept="image/jpeg,image/png,image/webp" onchange="aeroPreviewTeamLogo(event)">
+                </div>
+
+                <div class="w-full">
+                    <p class="text-[10px] text-royalBlue font-black uppercase mb-1.5 ml-1">Team Name (2–30 chars)</p>
+                    <input type="text" id="input-team-name" maxlength="30" class="auth-input" placeholder="Enter Team Name">
+                </div>
+            </div>
+
+            <!-- PLAYERS SECTION (ALL 4 REQUIRED) -->
+            <div class="space-y-3">
+                <h3 class="font-esports text-2xl font-bold text-royalBlue uppercase tracking-wide px-1">PLAYERS</h3>
+
+                <!-- PLAYER 1 (LEADER) -->
+                <div class="bg-white rounded-3xl p-4 shadow-raised border border-white space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-ink uppercase tracking-wider">PLAYER 1</span>
+                        <span class="bg-royalBlue text-white text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full">LEADER</span>
+                    </div>
+                    <input type="text" id="team-p1-ign" maxlength="30" class="auth-input" placeholder="Leader In-Game Name (IGN)">
+                    <input type="text" inputmode="numeric" id="team-p1-uid" maxlength="15" class="auth-input font-mono" placeholder="Leader Free Fire UID">
+                </div>
+
+                <!-- PLAYER 2 -->
+                <div class="bg-white rounded-3xl p-4 shadow-raised border border-white space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-ink uppercase tracking-wider">PLAYER 2</span>
+                    </div>
+                    <input type="text" id="team-p2-ign" maxlength="30" class="auth-input" placeholder="Player 2 In-Game Name (IGN)">
+                    <input type="text" inputmode="numeric" id="team-p2-uid" maxlength="15" class="auth-input font-mono" placeholder="Player 2 Free Fire UID">
+                </div>
+
+                <!-- PLAYER 3 -->
+                <div class="bg-white rounded-3xl p-4 shadow-raised border border-white space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-ink uppercase tracking-wider">PLAYER 3</span>
+                    </div>
+                    <input type="text" id="team-p3-ign" maxlength="30" class="auth-input" placeholder="Player 3 In-Game Name (IGN)">
+                    <input type="text" inputmode="numeric" id="team-p3-uid" maxlength="15" class="auth-input font-mono" placeholder="Player 3 Free Fire UID">
+                </div>
+
+                <!-- PLAYER 4 -->
+                <div class="bg-white rounded-3xl p-4 shadow-raised border border-white space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-ink uppercase tracking-wider">PLAYER 4</span>
+                    </div>
+                    <input type="text" id="team-p4-ign" maxlength="30" class="auth-input" placeholder="Player 4 In-Game Name (IGN)">
+                    <input type="text" inputmode="numeric" id="team-p4-uid" maxlength="15" class="auth-input font-mono" placeholder="Player 4 Free Fire UID">
+                </div>
+            </div>
+
+            <button id="btn-save-team" onclick="delayedAction(aeroSaveTeamDetails)" class="w-full btn-primary-yellow font-esports text-2xl font-bold py-3.5 rounded-xl scale-btn flex items-center justify-center gap-2">
+                <i class="fa-solid fa-floppy-disk text-sm text-ink"></i> SAVE TEAM
+            </button>
+        </div>
+    </div>
+
+    <!-- LOGOUT MODAL -->
+    <div id="modal-logout" class="hidden fixed inset-0 z-[300] bg-black/50 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-white/95 backdrop-blur-xl border border-white rounded-[2rem] w-full max-w-sm relative p-8 shadow-[0_10px_40px_rgba(11,11,18,0.2)] pop-animate text-center">
+            <div class="w-20 h-20 mx-auto bg-[#FA1E1E] rounded-full flex items-center justify-center mb-4 shadow-[0_8px_20px_rgba(250,30,30,0.4)]">
+                <i class="fa-solid fa-arrow-right-from-bracket text-white text-3xl"></i>
+            </div>
+            <h3 class="font-esports text-4xl text-ink leading-none mb-2">LOGOUT</h3>
+            <p class="text-sm text-textMuted font-bold mb-6">Are you sure you want to logout?</p>
+            <div class="flex gap-3 w-full">
+                <button onclick="delayedAction(aeroCloseLogout)" class="flex-1 bg-lilac text-ink border border-borderLight font-bold text-sm py-3 rounded-2xl shadow-sm scale-btn">Cancel</button>
+                <button id="btn-confirm-logout" onclick="delayedAction(aeroProcessLogout)" class="flex-1 bg-[#FA1E1E] text-white font-bold text-sm py-3 rounded-2xl shadow-[0_4px_15px_rgba(250,30,30,0.4)] scale-btn">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT PROFILE MODAL (FULL NAME EDITABLE; USERNAME & EMAIL LOCKED) -->
+    <div id="modal-edit-profile" class="hidden fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex flex-col justify-end">
+        <div class="w-full max-w-md mx-auto bg-white border-t-4 border-royalBlue rounded-t-3xl p-6 relative max-h-[85vh] flex flex-col shadow-2xl">
+            <button onclick="aeroCloseEditProfile()" class="absolute top-5 right-5 text-textMuted hover:text-royalBlue text-xl z-10 scale-btn px-2 py-1"><i class="fa-solid fa-xmark"></i></button>
+            <div class="shrink-0 mb-4 pr-8">
+                <h3 class="font-esports text-3xl font-bold text-royalBlue mb-1">EDIT PROFILE</h3>
+                <div class="bg-lilac border border-borderLight p-2.5 rounded-xl text-[10px] text-ink font-bold mt-1 flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-royalBlue"></i>
+                    <span>Username and Email are locked for account security.</span>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-4 pb-4">
+                <div>
+                    <p class="text-[10px] text-royalBlue font-black uppercase mb-1.5 ml-1">Full Name</p>
+                    <input type="text" id="edit-fullname" maxlength="60" class="auth-input" placeholder="Enter your full name">
+                </div>
+                <div>
+                    <p class="text-[9px] text-textMuted font-bold uppercase mb-1.5 ml-1">Username</p>
+                    <div class="relative">
+                        <input type="text" id="edit-username-locked" class="auth-input-locked lowercase" readonly tabindex="-1">
+                        <i class="fa-solid fa-lock text-textMuted text-xs absolute right-4 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                </div>
+                <div>
+                    <p class="text-[9px] text-textMuted font-bold uppercase mb-1.5 ml-1">Registered Email</p>
+                    <div class="relative">
+                        <input type="text" id="edit-email-locked" class="auth-input-locked font-mono text-xs" readonly tabindex="-1">
+                        <i class="fa-solid fa-lock text-textMuted text-xs absolute right-4 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                </div>
+
+                <hr class="border-borderLight my-3">
+
+                <div>
+                    <p class="text-[10px] text-royalBlue font-black uppercase mb-1.5 ml-1">In-Game Name (IGN)</p>
+                    <input type="text" id="edit-ign" maxlength="30" class="auth-input" placeholder="Enter your Free Fire IGN">
+                </div>
+                <div>
+                    <p class="text-[10px] text-royalBlue font-black uppercase mb-1.5 ml-1">Free Fire UID</p>
+                    <input type="text" inputmode="numeric" id="edit-uid" maxlength="15" class="auth-input font-mono" placeholder="Enter 5–15 digit UID">
+                </div>
+                <button id="btn-save-profile" onclick="delayedAction(aeroSaveProfile)" class="w-full btn-primary-yellow font-esports text-2xl font-bold py-3 rounded-xl scale-btn flex items-center justify-center gap-2 mt-4">
+                    <i class="fa-solid fa-floppy-disk text-sm text-ink"></i> SAVE PROFILE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT US SCREEN -->
+    <div id="screen-about" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-about')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">ABOUT US</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-center flex flex-col items-center pt-8 h-full custom-scrollbar max-w-md mx-auto w-full">
+            <div class="flex items-center justify-center gap-3 mb-3 w-full px-2">
+                <div id="display-about-svg" class="w-[72px] h-[72px] flex items-center justify-center svg-fit drop-shadow-sm shrink-0">
+                    <svg viewBox="90 105 1075 1085" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AU Esportz logo" style="width: 100%; height: 100%;">
+                        <defs>
+                            <path id="blade-about" d="M332,790 C365,835 405,862 449,881 L370,996 C320,1020 230,1015 185,998 Z"/>
+                        </defs>
+                        <g fill="#0B0B12">
+                            <path d="M240,125 L335,218 C365,248 395,275 425,291 L405,319 V620 C405,725 505,796 626,796 C747,796 847,725 847,620 V319 L827,291 C857,275 887,248 917,218 L1013,125 C998,160 996,190 998,205 C1000,255 1018,295 1043,320 C1020,343 1009,370 1009,400 V630 C970,690 940,730 922,758 C852,850 752,898 626,898 C500,898 400,850 330,758 C312,730 282,690 243,630 V400 C243,370 232,343 210,320 C240,290 254,250 254,200 C254,170 250,145 240,125 Z"/>
+                            <path d="M432,640 L566,415 C580,395 605,388 626,388 C647,388 674,395 688,415 L818,642 C808,690 772,727 732,747 L626,547 L520,747 C480,727 445,690 432,640 Z"/>
+                            <use href="#blade-about"/>
+                            <use href="#blade-about" transform="translate(1252,0) scale(-1,1)"/>
+                        </g>
+                        <g fill="none" stroke="#0B0B12" stroke-width="28" stroke-linejoin="miter" stroke-miterlimit="3" stroke-linecap="butt">
+                            <path d="M243,1051 H122 V1133 H243 M122,1092 H225"/>
+                            <path d="M392,1051 H276 V1092 H378 V1133 H262"/>
+                            <path d="M432,1160 V1051 H526 V1104 H432"/>
+                            <path d="M587,1051 H671 L681,1061 V1123 L671,1133 H587 L577,1123 V1061 Z"/>
+                            <path d="M729,1133 V1051 H836 V1095 H729 M775,1095 L838,1140"/>
+                            <path d="M873,1051 H980 M926,1051 V1160"/>
+                            <path d="M1008,1051 H1131 L1022,1133 H1140"/>
+                        </g>
+                    </svg>
+                </div>
+                <h2 class="font-esports normal-case text-[40px] font-bold text-ink leading-none m-0 tracking-wide" style="text-transform: none;">AU Esportz</h2>
+            </div>
+
+            <p id="display-about-desc" class="text-textMuted text-xs leading-relaxed font-bold max-w-[90%] mx-auto mb-6">India's Premium Esports Platform for competitive gaming and daily tournaments. Play, Compete, and Earn.</p>
+
+            <div id="about-tags-container" class="w-full text-left mb-6 px-1 space-y-4"></div>
+
+            <!-- JOIN OUR COMMUNITY -->
+            <div class="w-full max-w-[95%] mx-auto mt-2">
+                <div class="flex items-center justify-center gap-3 mb-6">
+                    <div class="h-px bg-borderLight flex-1"></div>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn text-royalBlue text-base"></i>
+                        <span class="text-ink font-black text-xs tracking-widest uppercase mt-0.5">Join Our Community</span>
+                        <i class="fa-solid fa-bullhorn text-royalBlue text-base"></i>
+                    </div>
+                    <div class="h-px bg-borderLight flex-1"></div>
+                </div>
+
+                <div class="flex justify-center gap-4 flex-wrap">
+                    <a href="#" id="link-about-ig" target="_blank" rel="noopener noreferrer" class="w-14 h-14 rounded-[20px] flex items-center justify-center shadow-[0_8px_15px_rgba(0,0,0,0.15)] scale-btn shrink-0" style="background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);">
+                        <i class="fa-brands fa-instagram text-white text-[28px]"></i>
+                    </a>
+                    <a href="#" id="link-about-yt" target="_blank" rel="noopener noreferrer" class="w-14 h-14 rounded-[20px] flex items-center justify-center shadow-[0_8px_15px_rgba(0,0,0,0.15)] scale-btn shrink-0" style="background-color: #FF0000;">
+                        <i class="fa-brands fa-youtube text-white text-[28px]"></i>
+                    </a>
+                    <a href="#" id="link-about-discord" target="_blank" rel="noopener noreferrer" class="w-14 h-14 rounded-[20px] flex items-center justify-center shadow-[0_8px_15px_rgba(0,0,0,0.15)] scale-btn shrink-0" style="background-color: #5865F2;">
+                        <i class="fa-brands fa-discord text-white text-[28px]"></i>
+                    </a>
+                    <a href="#" id="link-about-wa" target="_blank" rel="noopener noreferrer" class="w-14 h-14 rounded-[20px] flex items-center justify-center shadow-[0_8px_15px_rgba(0,0,0,0.15)] scale-btn shrink-0" style="background-color: #25D366;">
+                        <i class="fa-brands fa-whatsapp text-white text-[28px]"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="h-10"></div>
+        </div>
+    </div>
+
+    <!-- APP TUTORIAL SCREEN -->
+    <div id="screen-tutorial" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-tutorial')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">APP TUTORIAL</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 max-w-md mx-auto w-full custom-scrollbar" id="tutorial-content-box"></div>
+    </div>
+
+    <!-- PRIVACY POLICY SCREEN -->
+    <div id="screen-privacy" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-privacy')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">PRIVACY POLICY</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-textMuted text-xs leading-relaxed space-y-4 font-medium max-w-md mx-auto w-full custom-scrollbar" id="privacy-content-box"></div>
+    </div>
+
+    <!-- TERMS & CONDITIONS SCREEN -->
+    <div id="screen-tc" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-tc')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">TERMS & CONDITIONS</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-textMuted text-xs leading-relaxed space-y-4 font-medium max-w-md mx-auto w-full custom-scrollbar" id="tc-content-box"></div>
+    </div>
+
+    <!-- RULES & REGULATIONS SCREEN -->
+    <div id="screen-rules" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button onclick="aeroCloseScreen('screen-rules')" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">RULES & REGULATIONS</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-textMuted text-xs leading-relaxed space-y-4 font-medium max-w-md mx-auto w-full custom-scrollbar" id="rules-content-box">
+            <div id="dynamic-rules-banner" class="bg-[#FA1E1E] p-4 rounded-xl mb-5 text-white shadow-[0_8px_20px_rgba(250,30,30,0.3)] text-center">
+                <p class="font-black text-lg uppercase tracking-wider flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span id="dynamic-rules-banner-text">Strict Esports Rules</span>
+                </p>
+            </div>
+            <div id="rules-list-container" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- MODULAR SCRIPTS (UI, DATA, SHARED SUPPORT CHAT) -->
+    <script src="profile_ui.js"></script>
+    <script src="profile_data.js"></script>
+    <script src="support_chat.js"></script>
+</body>
+</html>
