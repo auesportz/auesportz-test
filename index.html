@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AU ESPORTZ – Welcome &amp; Register</title>
+<meta name="description" content="AU ESPORTZ – Free Fire tournaments: Battle Ground, Clash Squad, Lone Wolf and more. Join, play and win.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AU ESPORTZ">
+<meta property="og:title" content="AU ESPORTZ – India's Trusted eSports Tournament Platform | Play &amp; Win">
+<meta property="og:description" content="Free Fire tournaments: Battle Ground, Clash Squad, Lone Wolf and Practice Scrims. Join, play and win.">
+<meta property="og:url" content="https://auesportz.github.io/auesportz-app/">
+<meta property="og:image" content="https://auesportz.github.io/auesportz-app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AU ESPORTZ – India's Trusted eSports Tournament Platform | Play &amp; Win">
+<meta name="twitter:image" content="https://auesportz.github.io/auesportz-app/og-image.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+
+<!-- 🔥 FIREBASE SDK (CLOUD FIRESTORE COMPAT) 🔥 -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<style>
+:root{--blue:#0055FF;--yellow:#FFC93C;--lilac:#F1EEFF;--black:#0B0B12;--bg:#f2f5fc;--card:#fff;--ink:#0b1b4a;--ty:60px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1226;--card:#141d3a;--ink:#e8edff}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;outline:none;}
+html,body{height:100%;background:var(--blue);font-family:system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.phone{position:relative;width:min(100vw,380px);height:min(88vh,760px);overflow:hidden;background:var(--blue)}
+@media(min-width:500px){.phone{border-radius:28px}}
+
+.app svg,.play .app svg{position:static;inset:auto;width:auto;height:auto;overflow:hidden;animation:none;opacity:1}
+.app{z-index:10;position:absolute;inset:0;background:var(--blue);color:#fff;font-family:'Outfit',system-ui,sans-serif;-webkit-clip-path:circle(0px at 50% var(--ty));clip-path:circle(0px at 50% var(--ty));overflow:hidden}
+@keyframes open{to{-webkit-clip-path:circle(1800px at 50% var(--ty));clip-path:circle(1800px at 50% var(--ty))}}
+.play .app{animation:open .85s 0s cubic-bezier(.65,0,.25,1) forwards}
+.scr{position:absolute;inset:0;padding:calc(12px + env(safe-area-inset-top,0px)) 22px 22px;transform:translateX(100%);opacity:0;transition:transform .45s cubic-bezier(.65,0,.25,1),opacity .35s;pointer-events:none;display:flex;flex-direction:column}
+.scr.on{transform:none;opacity:1;pointer-events:auto}
+.scr.off{transform:translateX(-30%);opacity:0}
+
+/* 🔥 INPUT BOXES (WHITE WITH BLACK TEXT) 🔥 */
+.glass{background:#ffffff; border:1.5px solid rgba(255,255,255,0.8); border-radius:20px; box-shadow:0 6px 20px rgba(0,30,120,.18)}
+.row{display:flex;height:54px;overflow:hidden;padding:0}
+.row .ic{display:flex;align-items:center;padding:0 12px 0 16px}
+.row .ic svg { stroke: var(--blue); } 
+input{font:500 15px 'Outfit',system-ui,sans-serif;color:#111;background:none;border:0;outline:0;min-width:0;flex:1}
+input::placeholder{color:#8892a3; font-weight: 400;}
+
+.stg{opacity:0;transform:translateY(24px)}
+.play .stg{animation:ci .55s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(.3s + var(--d,0)*.1s)}
+@keyframes ci{to{opacity:1;transform:none}}
+.logo{width:160px; display:block; margin:20px auto 10px; text-align:center;} 
+h1{font-size:24px;font-weight:600;text-align:center;letter-spacing:.2px; margin-top:5px;}
+.sub{font-size:14.5px;line-height:1.45;text-align:center;color:rgba(255,255,255,.78);margin:5px auto 20px;max-width:260px}
+
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:54px;color:#fff;font:500 16px 'Outfit',system-ui,sans-serif;cursor:pointer; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;}
+.gbtn:active{transform: scale(0.95);} 
+.gbtn.w { background:#fff; color:#111; border-radius:30px; border:none; box-shadow:0 4px 15px rgba(0,0,0,0.15); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+.row.w { background:#fff; border-radius:30px; border:none; align-items:center; padding-right:5px; box-shadow:0 4px 15px rgba(0,0,0,0.15); -webkit-backdrop-filter:none; backdrop-filter:none; overflow:visible; }
+.row.w input { color:#111; font-weight:500; }
+.row.w input::placeholder { color:#444; }
+.row.w .ic svg { stroke:#111; }
+.err{color:#ffd5d5;font-size:12.5px;margin:6px 4px 0;min-height:0; transition: color 0.3s;}
+.success-msg { color: #22c55e !important; }
+
+.terms{margin-top:auto; margin-bottom: 24px; display:flex;gap:12px;align-items:flex-start;font-size:13px;line-height:1.4;cursor:pointer; user-select:none;}
+.terms .bx{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center; transition: all 0.2s ease;}
+.terms.c .bx{background:var(--yellow);border-color:var(--yellow)}
+.terms .bx svg{stroke:var(--black)}
+.terms .bx svg{opacity:0; transition: opacity 0.2s ease;}
+.terms.c .bx svg{opacity:1}
+.terms a{color:var(--yellow);text-decoration:underline;font-weight:500}
+.shake{animation:sk .4s}@keyframes sk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.back{background:none;border:0;color:#fff;font:500 16px 'Outfit',system-ui,sans-serif;display:flex;align-items:center;gap:4px;padding:0;width:max-content;cursor:pointer;margin-top:10px}
+h2{font-size:25px;font-weight:700;margin:26px 0 6px}
+.lead{font-size:15px;color:rgba(255,255,255,.75);margin-bottom:22px}
+label{display:block;font-size:14px;font-weight:500;margin:14px 0 8px; color: #fff;}
+.cta{height:54px;width:100%;margin-top:10px;border-radius:20px;border:1.5px solid #FFE08A;background:linear-gradient(180deg,#FFD45E,var(--yellow));color:var(--black);font:700 17px 'Outfit',system-ui,sans-serif;box-shadow:0 0 18px rgba(255,201,60,.45),inset 0 1px 0 rgba(255,255,255,.55);cursor:pointer; transition: transform 0.3s ease;}
+.cta:active{transform:scale(0.96)}
+.cta:disabled{opacity:.55; transform:none;}
+
+.dim{position:absolute;inset:0;background:rgba(0,10,50,.55);opacity:0;pointer-events:none;transition:opacity .3s;z-index:5}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;color:#202124;border-radius:24px 24px 0 0;padding:22px 0 26px;transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.9,.2,1);z-index:6;font-family:'Outfit',system-ui,sans-serif}
+.sheet.on{transform:none}
+.sheet h3{font-size:20px;font-weight:500;text-align:center;margin-top:8px}
+.sheet p{font-size:13.5px;color:#5f6368;text-align:center;margin:4px 0 12px}
+.load{position:absolute;inset:0;z-index:8;background:rgba(0,85,255,0.92);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s}
+.load.on{opacity:1;pointer-events:auto}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:var(--yellow);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.ok{width:96px;height:96px;border-radius:50%;margin:90px auto 24px;background:var(--yellow);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(255,201,60,.55);transform:scale(0)}
+.ok svg{stroke:var(--black)}
+.on .ok{animation:pp .6s .3s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes pp{to{transform:scale(1)}}
+.chip{display:block;width:max-content;margin:14px auto 0;padding:7px 16px;border-radius:99px;font-size:14px; background: #fff; color: var(--blue); font-weight:600;}
+button{font-family:inherit}
+.scr{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scr::-webkit-scrollbar{display:none}
+.scr>*{flex-shrink:0}.back{padding:8px 8px 8px 0}
+.legal{position:absolute;inset:0;z-index:9;background:#fff;color:var(--black);transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.9,.2,1);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);font-family:'Outfit',system-ui,sans-serif}
+.legal.on{transform:none}.lh{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid #e6e9f2;font-size:18px;font-weight:600}.lh .back{color:var(--blue);margin:0}
+.lb{overflow-y:auto;padding:14px 22px 30px;font-size:14.5px;line-height:1.6}.lb h4{margin:16px 0 4px;font-size:15.5px;color:var(--blue)}.lb p{margin:0}
+
+/* 🔥 REFERRAL BOX ANIMATION (WHITE TEXT) 🔥 */
+.ref-box { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0, 1, 0, 1); opacity: 0; }
+.ref-box.open { max-height: 120px; opacity: 1; transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out; margin-top: 10px; }
+.ref-toggle { color: var(--yellow); text-decoration: underline; font-size: 14px; cursor: pointer; text-align: center; display: block; margin-top: 15px; font-weight: 500; }
+.ref-st{display:flex;align-items:center;justify-content:center;flex:none;min-width:14px;padding:0 14px 0 4px}
+.ref-st svg{display:block}
+.play .app .ref-st svg{animation:popIn .25s ease-out}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.ref-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
+.un-st{display:flex;align-items:center;justify-content:center;flex:none;min-width:14px;padding:0 14px 0 4px}
+.un-st svg{display:block}
+.play .app .un-st svg{animation:popIn .25s ease-out}
+.un-st .mini{width:18px;height:18px;border-radius:50%;border:2.5px solid #c9d1e6;border-top-color:var(--blue);animation:rot .7s linear infinite}
+.err.bad{color:#ffb4b4;font-weight:600}
+#un-err.success-msg{color:#5CF08E !important;font-weight:600}
+.refrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.refrow .chip{margin:0;font-size:16px;font-weight:600;padding:9px 18px}
+.ibtn{width:42px;height:42px;flex:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .2s,background .2s,border-color .2s}
+.ibtn:active{transform:scale(.9)}
+.ibtn.done{background:#22C55E;border-color:#22C55E}
+.ibtn span{display:flex}
+.hint{font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.78);margin:12px auto 0;max-width:280px}
+</style>
+<style>
+html,body{background:#0055FF;display:block}
+.phone{width:100vw;height:100vh;height:100dvh;margin:0 auto;border-radius:0!important}
+@media(min-width:500px){.phone{width:380px;height:min(92vh,780px);margin:4vh auto;border-radius:28px!important}html,body{background:var(--blue)}}
+.gwrap{position:absolute;left:22px;right:22px;top:55%;margin-top:-27px;z-index:2}
+@media (max-height:719px){.gwrap{position:static;margin:auto 0}}
+</style>
+</head><body>
+<div class="phone" id="p">
+ 
+ 
+ <div class="app">
+
+  <!-- WELCOME SCREEN -->
+  <div class="scr on" id="s-welcome" style="z-index: 1;">
+   
+   <div class="logo stg" style="--d:0;">
+       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 957.5 1000.0" role="img" aria-label="AU ESPORTZ" style="display:block;width:100%;height:auto"><path fill="#FFFFFF" fill-rule="evenodd" d="M713.5 630.7 703.2 640.0 692.5 648.9 674.5 661.7 667.5 666.2 650.0 676.2 633.5 684.1 617.0 690.6 606.0 694.6 584.0 701.2 569.5 704.9 552.5 708.4 540.0 710.6 525.0 712.6 503.0 714.6 486.0 715.4 462.5 715.3 450.0 714.8 428.0 713.1 408.0 710.4 396.0 708.2 376.0 703.5 359.5 698.7 342.8 693.0 328.5 687.1 319.0 682.8 306.0 676.2 289.5 666.5 282.0 661.6 264.8 649.0 251.0 637.4 243.5 630.4 231.9 618.5 215.3 599.5 207.0 589.0 194.9 572.5 176.7 546.5 139.6 491.0 131.0 477.5 126.5 471.0 125.5 469.0 125.2 463.5 125.2 254.5 124.4 243.0 123.0 234.0 119.7 221.0 117.8 215.5 113.9 206.5 108.7 197.0 105.5 192.0 101.5 186.7 95.2 180.0 94.9 179.0 95.3 178.0 105.0 166.8 111.5 157.4 116.1 149.5 119.7 142.0 123.9 132.0 128.9 117.0 131.0 108.9 133.4 96.5 134.7 85.0 135.4 73.5 135.3 62.5 134.5 53.0 133.3 43.0 131.1 31.0 127.6 17.5 123.3 5.0 123.1 3.5 123.5 3.3 125.2 4.5 137.5 16.9 165.0 43.8 198.0 75.1 213.0 88.9 230.0 103.9 251.0 121.5 260.0 128.6 272.5 137.7 280.0 142.8 294.6 151.5 295.8 152.5 295.8 153.5 284.0 169.9 278.5 178.0 278.0 179.0 277.9 181.0 278.1 299.5 277.9 464.5 278.1 471.0 278.9 478.5 280.3 487.5 284.0 502.0 286.4 509.0 289.7 517.0 295.4 528.0 300.0 535.9 309.0 548.3 316.6 557.0 324.5 565.0 334.4 573.5 345.0 581.6 356.6 589.0 364.4 593.5 379.5 600.7 396.0 607.1 404.0 609.8 420.2 614.0 438.5 617.5 448.0 618.7 460.5 619.8 478.5 620.4 495.0 619.9 510.0 618.6 525.0 616.5 535.5 614.2 558.0 608.0 568.7 604.0 583.8 597.5 595.0 591.7 610.9 582.0 622.3 573.5 630.0 566.8 640.0 557.0 647.1 549.0 655.0 538.5 660.5 530.0 664.8 522.5 668.5 514.9 672.8 504.0 675.2 497.0 676.8 491.0 678.5 482.8 679.9 471.0 680.1 464.0 680.1 179.5 679.7 178.0 674.0 169.8 662.5 154.0 662.2 152.5 663.0 151.7 669.5 148.1 679.0 142.2 685.5 137.8 693.5 131.9 708.8 120.0 730.9 101.5 763.5 72.0 794.5 42.4 807.0 30.0 824.0 13.7 831.5 5.9 836.0 1.9 836.5 1.9 836.7 2.5 836.6 3.5 830.5 20.4 827.1 33.0 825.8 39.5 824.2 50.0 823.4 59.0 823.0 75.0 823.8 87.5 825.0 96.5 827.0 108.0 829.2 117.0 834.8 134.0 837.4 140.0 843.0 151.6 849.0 161.5 852.2 166.0 855.5 170.1 862.7 178.0 863.3 179.0 863.3 179.5 855.9 188.0 853.0 191.8 849.5 197.1 844.2 206.5 840.5 215.2 837.5 224.0 835.1 234.0 833.7 243.5 832.8 255.5 832.7 468.5 832.4 469.5 826.5 478.0 818.5 490.4 794.0 526.9 766.4 567.0 753.8 584.5 742.1 599.5 733.6 609.5 725.5 618.5ZM573.0 577.4 572.0 577.6 571.0 577.2 569.4 574.5 540.1 514.5 532.2 499.0 522.7 479.0 515.7 465.5 512.5 458.5 504.6 442.5 500.8 435.5 480.0 392.3 479.5 391.6 479.0 391.4 477.9 392.5 451.6 444.5 446.5 454.0 413.0 520.7 410.5 525.2 385.5 576.0 384.5 577.2 383.5 577.5 372.9 572.0 358.5 562.8 348.0 554.6 338.0 545.2 330.5 536.9 324.5 529.0 319.2 521.0 314.9 513.5 308.9 500.5 306.9 494.5 302.5 479.5 301.8 475.5 302.4 473.5 357.5 380.5 374.0 352.2 378.0 345.9 399.3 309.5 421.4 272.5 426.4 265.5 429.1 262.5 432.5 259.4 440.5 253.9 444.0 252.0 448.5 249.9 457.5 247.1 470.5 244.7 474.5 244.4 483.5 244.5 493.5 245.5 500.5 247.1 505.4 248.5 514.0 252.0 517.5 253.9 523.0 257.5 526.0 260.0 531.1 265.0 534.4 269.0 540.2 278.0 573.9 336.5 582.1 350.0 590.0 363.9 593.0 368.5 598.9 379.0 613.5 403.6 643.1 454.5 655.2 474.5 655.5 476.0 655.0 479.0 651.8 490.5 648.6 499.0 644.7 508.0 640.3 516.5 638.0 520.3 632.3 528.5 625.4 537.5 617.6 546.0 611.3 552.0 604.0 558.3 595.5 564.6 587.5 569.6 576.5 575.8ZM67.5 812.1 66.9 811.0 67.4 810.0 96.0 772.4 99.8 767.0 103.0 763.0 122.6 736.5 144.4 706.0 149.5 699.5 157.3 688.0 166.2 676.0 190.2 642.0 196.0 634.5 205.7 621.0 208.5 617.6 209.0 617.6 210.0 618.5 224.7 634.5 239.0 648.5 245.5 654.5 262.4 668.0 273.0 675.5 287.8 685.0 302.3 693.0 318.5 700.5 318.4 702.0 316.3 705.5 299.0 731.5 297.0 734.8 288.9 746.5 285.0 752.6 249.0 806.0 246.2 810.5 245.1 812.0 244.0 812.7 216.0 821.7 193.0 827.4 181.5 829.4 171.0 830.6 161.5 831.2 152.0 831.4 133.0 830.5 123.5 829.4 117.6 828.5 103.0 825.0 90.5 821.2 71.0 813.9ZM889.5 812.2 877.0 817.6 867.5 821.2 852.0 825.7 841.5 828.3 832.5 829.6 823.0 830.7 803.0 831.5 789.0 830.8 777.5 829.6 769.5 828.4 759.5 826.2 737.5 820.3 715.0 812.8 714.0 812.2 712.9 811.0 685.7 770.0 663.2 737.0 643.0 706.5 640.2 702.0 640.0 700.5 657.3 692.0 666.0 687.2 679.0 679.3 695.4 668.0 712.4 654.5 730.9 637.0 741.2 626.0 748.0 618.3 749.0 618.0 750.0 619.0 756.0 627.9 779.0 660.1 785.7 670.0 790.6 676.5 798.5 688.0 834.0 737.0 851.0 760.0 889.5 809.8 890.2 811.0 890.2 811.5ZM106.0 977.4 104.0 977.9 10.0 978.0 3.0 977.8 1.9 977.5 1.2 976.0 1.1 892.5 1.2 878.0 1.5 876.5 3.0 875.9 18.0 875.8 114.0 875.9 121.5 876.0 122.5 876.5 122.1 878.0 106.5 899.6 105.0 900.8 103.5 901.0 33.0 901.0 31.7 901.5 31.3 902.5 31.2 913.5 31.5 914.5 32.5 915.0 94.5 914.9 96.0 915.1 96.7 915.5 97.0 916.5 97.1 935.5 96.9 937.0 96.0 937.9 91.0 938.2 43.5 938.1 32.5 938.3 31.6 939.0 31.3 940.0 31.3 951.0 32.0 952.5 33.0 952.8 118.0 952.7 121.0 953.0 121.5 953.5 121.6 954.0 121.2 955.0ZM261.1 961.0 259.0 963.2 253.5 967.8 243.0 977.5 242.0 977.8 167.5 978.0 142.0 977.8 140.5 977.5 140.0 977.0 140.1 976.5 143.0 971.9 150.1 962.5 155.5 954.6 156.5 953.5 157.5 952.9 229.0 952.7 230.5 952.6 231.5 952.0 231.8 951.5 232.0 950.0 231.9 940.0 231.5 938.9 230.0 938.3 161.5 938.3 157.0 938.1 155.5 937.4 149.7 932.0 142.5 926.0 141.0 924.0 140.7 920.0 140.8 893.5 141.3 892.0 156.4 877.0 157.5 876.2 158.5 875.9 252.0 875.8 262.0 876.1 262.5 876.5 262.5 877.0 261.0 879.5 246.1 899.5 244.5 900.8 172.5 901.0 171.5 901.2 170.7 902.0 170.4 905.5 170.4 913.5 170.9 914.5 172.0 914.9 243.5 914.9 246.0 915.1 247.0 915.6 260.4 927.5 261.4 929.0 261.5 960.0ZM285.5 997.4 285.1 996.5 285.1 878.0 285.1 877.0 285.5 876.4 286.5 875.9 383.0 875.9 384.0 876.2 385.1 877.0 399.5 890.5 400.2 891.5 400.4 892.5 400.5 928.0 400.3 930.0 400.0 930.8 396.5 934.5 384.5 945.3 383.0 946.1 328.5 946.2 317.0 946.4 316.0 946.7 315.5 947.1 315.2 948.0 314.9 976.0 314.5 977.0 312.8 978.5 301.0 986.9 286.5 997.7ZM538.0 961.7 521.0 977.5 520.0 977.9 441.0 977.8 440.0 977.4 436.5 974.7 424.5 963.9 422.6 962.0 422.0 960.5 421.9 899.0 422.0 893.5 422.7 892.0 430.1 884.5 439.0 876.5 440.5 875.9 521.0 875.9 522.3 876.5 538.0 891.6 538.6 892.5 538.9 893.5 538.9 954.5 538.8 960.0ZM681.2 977.5 680.0 977.9 649.5 978.0 645.0 977.7 628.5 961.0 620.0 952.0 612.1 944.5 611.5 944.2 609.5 943.9 596.0 943.8 593.0 943.9 592.2 944.5 591.9 945.5 591.6 976.5 591.0 977.4 590.0 977.9 563.5 977.9 562.5 977.5 561.8 976.5 561.7 973.5 561.8 878.0 562.2 876.5 563.0 876.0 564.0 875.9 660.0 875.9 661.5 876.6 676.9 891.5 677.4 892.5 677.7 894.0 677.6 929.5 677.2 930.5 663.0 943.0 660.5 943.5 649.5 943.6 648.5 943.9 648.3 944.5 649.1 945.5 680.4 975.5 681.2 976.5ZM765.5 998.5 764.5 998.2 755.0 991.1 748.0 985.5 738.5 978.5 736.7 976.5 736.5 975.5 736.5 903.0 736.2 901.5 735.0 901.0 700.0 901.1 699.0 900.6 698.5 900.0 698.4 899.0 698.4 877.5 698.7 876.5 699.3 876.0 700.0 875.8 803.5 875.9 804.5 876.2 805.0 876.7 805.3 880.0 805.3 898.5 805.1 900.0 804.5 900.8 803.0 901.0 769.0 901.1 767.0 901.4 766.4 902.0 766.1 912.5 766.1 996.0 765.9 998.0ZM944.2 977.0 943.0 977.7 840.0 978.0 831.5 977.9 830.2 977.5 829.7 977.0 829.5 976.0 829.4 960.5 830.4 959.0 848.9 945.0 853.5 941.1 862.5 934.5 871.0 927.5 903.6 902.5 904.2 901.5 903.5 901.1 847.0 901.0 836.5 900.8 835.5 900.2 834.9 899.0 827.6 878.0 827.5 876.5 828.3 876.0 920.0 875.8 954.0 875.9 955.4 876.5 955.8 878.0 955.7 896.0 955.0 897.0 926.0 919.0 885.0 951.0 883.6 952.5 883.9 953.0 884.5 953.2 889.5 953.3 955.0 953.4 955.6 954.0 955.6 955.0ZM370.5 920.0 370.7 918.0 370.8 902.5 370.4 901.5 369.5 901.1 317.0 901.0 316.0 901.3 315.4 902.0 315.1 905.5 315.2 919.5 315.5 920.6 316.5 921.2 368.5 921.2 369.5 921.0ZM508.5 952.2 509.0 951.5 509.1 950.5 509.2 904.5 509.1 902.5 508.4 901.5 507.0 901.0 457.5 901.0 453.0 901.1 452.0 901.6 451.4 903.5 451.3 942.5 451.5 951.0 452.2 952.5 453.0 952.8 493.5 952.9 506.5 952.8 508.0 952.6ZM647.9 918.0 647.9 903.0 647.5 901.7 646.5 901.1 594.0 901.0 592.5 901.3 592.0 902.0 591.7 903.5 591.8 917.5 592.0 918.6 593.0 919.4 645.5 919.5 647.0 919.2Z"/></svg>
+   </div>
+
+   <h1 class="stg" id="welcome-app-name" style="--d:1">Welcome to AU ESPORTZ</h1>
+   <p class="sub stg" style="--d:2">Sign in or create your account to join tournaments.</p>
+   
+   <div class="gwrap"><div class="stg" style="--d:3">
+       <button class="gbtn w" id="gbtn">
+           <svg width="24" height="24" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+           Continue with Google
+       </button>
+   </div>
+   </div>
+   
+   <div class="stg" style="--d:4;margin-top:auto"><div class="terms" id="terms"><span class="bx"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span><span>I am 18+ and agree to the <a data-l="terms">Terms &amp; Conditions</a> and <a data-l="privacy">Privacy Policy</a>.</span></div></div>
+  </div>
+
+  <!-- REGISTRATION PROFILE SCREEN -->
+  <div class="scr" id="s-profile" style="z-index: 1;">
+   <button class="back" data-go="s-welcome" aria-label="Back"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+   <h2>Complete Your Profile</h2>
+   <p class="lead" style="margin-bottom:4px">One last step before you enter the arena.</p>
+   
+   <label>Full Name</label>
+   <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></svg></span><input id="nm" placeholder="Enter your full name"></div>
+   
+   <label>Email Address</label>
+   <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><input id="pe" readonly style="color: #666;"></div>
+   
+   <label>Username</label>
+   <div class="glass row" style="margin-bottom: 5px;"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></span><input id="un" maxlength="15" autocapitalize="none" placeholder="3–15 letters, numbers or _" autocomplete="off" oninput="window.unTyping()" onblur="window.unBlur()"><span class="un-st" id="un-st" aria-live="polite"></span></div>
+   <div class="err" id="un-err"></div>
+
+   <!-- 🔥 REFERRAL CODE TOGGLE 🔥 -->
+   <a class="ref-toggle" onclick="document.getElementById('ref-container').classList.toggle('open')">I have a referral code</a>
+   <div id="ref-container" class="ref-box mt-2">
+       <label style="margin-top: 5px;">Referral Code (Optional)</label>
+       <div class="glass row"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"/><path d="M12 12V3"/><path d="M16 7l-4-4-4 4"/></svg></span><input id="ref-code" placeholder="Enter Friend's Referral Code" autocapitalize="none" autocomplete="off" oninput="window.refTyping()" onblur="window.refBlur()"><span class="ref-st" id="ref-st" aria-live="polite"></span></div>
+       <div class="err" id="ref-err"></div>
+   </div>
+
+   <button class="cta" id="reg" style="margin-top: 20px;">Create Account</button>
+  </div>
+
+  <div class="scr" id="s-done" style="text-align:center; z-index: 1;">
+   <div class="ok"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+   <h2 style="margin-top:0" id="dn">You’re in!</h2>
+   <p class="lead" style="margin-bottom:0">Your account is ready. Time to enter the arena.</p>
+   <p class="lead" style="margin:18px 0 0">Your referral code is</p>
+   <div class="refrow">
+    <span class="chip" id="du"></span>
+    <button class="ibtn" id="cpy" type="button" aria-label="Copy code" title="Copy"><span id="cpy-i"></span></button>
+    <button class="ibtn" id="shr" type="button" aria-label="Share with friends" title="Share with friends"><span id="shr-i"></span></button>
+   </div>
+   <p class="hint" id="rhint">Copy your code or share it with friends</p>
+   <button class="cta" style="margin-top:auto" id="again">Enter the Arena</button>
+  </div>
+
+  <div class="dim" id="dim"></div>
+  <div class="legal" id="legal"><div class="lh"><button class="back" id="lc" aria-label="Close"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span id="lti"></span></div><div class="lb" id="lbody"></div></div>
+  <div class="load" id="load"><div class="spin"></div><span id="lt">Signing in…</span></div>
+  
+ </div>
+</div>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyBF2FID4SXBjvfeIYD5J2yQTsIQ3mSjEfk",
+    authDomain: "au-esport-016.firebaseapp.com",
+    projectId: "au-esport-016",
+    storageBucket: "au-esport-016.firebasestorage.app",
+    messagingSenderId: "211192555070",
+    appId: "1:211192555070:web:d95dcc3a7318c4c9e9536f"
+};
+
+if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+const TERMS_VERSION = "1.0";
+
+// Local copy of the profile (same keys the other pages read)
+function saveLocalUser(u) {
+    const slim = { uid: u.uid, fullName: u.fullName, username: (u.username || "").toLowerCase(), email: u.email || "" };
+    localStorage.setItem("active_user", JSON.stringify(slim));
+    localStorage.setItem("aero_fullname", slim.fullName || "USER");
+    localStorage.setItem("aero_username", slim.username);
+    localStorage.setItem("aero_email", slim.email);
+    localStorage.removeItem("aero_wallet");
+}
+function clearLocalUser() {
+    ["active_user","aero_fullname","aero_username","aero_email","aero_wallet"].forEach(k => localStorage.removeItem(k));
+}
+
+// 🔥 DEFAULT LEGAL TEXTS FALLBACK (Overrides with Cloud Firestore when loaded) 🔥
+window.LG = {
+    terms: ['Terms & Conditions', [
+        { title: '1. Eligibility', desc: 'You must be 18 years or older to create an account and join tournaments on AU ESPORTZ.' },
+        { title: '2. Your account', desc: 'Provide accurate details. Keep your login safe. You are responsible for all activity on your account, and each person may hold only one account.' },
+        { title: '3. Fair play', desc: 'Cheating, hacking, match-fixing, impersonation or abusive behaviour leads to disqualification and may lead to a permanent ban.' },
+        { title: '4. Tournaments', desc: 'Rules, schedules and prizes are shown on each tournament page. Organisers’ decisions on results are final.' },
+        { title: '5. Changes', desc: 'We may update these terms from time to time.\nContinued use of the app means you accept the updated terms.' }
+    ]],
+    privacy: ['Privacy Policy', [
+        { title: '1. What we collect', desc: 'Your name, email address, username, optional referral code and basic in-app activity such as tournaments joined.' },
+        { title: '2. How we use it', desc: 'To create and secure your account, run tournaments, send OTPs and important updates, and improve the app.' },
+        { title: '3. Sharing', desc: 'We do not sell your personal data. It is shared only with services needed to run the app, or when required by law.' },
+        { title: '4. Security', desc: 'We use reasonable safeguards to protect your data, but no system is completely secure.' },
+        { title: '5. Your choices', desc: 'You can ask us to correct or delete your account data at any time through app support.' }
+    ]]
+};
+
+/* ===== SHARE SETTINGS =====
+   Defaults are here. Change them WITHOUT editing code from the admin panel (App Settings), which
+   saves these fields in app_settings/app_config:  share_link, share_message
+   In the message use {CODE} for the user's referral code and {LINK} for the link. */
+window.SHARE = {
+    link: 'https://auesportz.site/',
+    message: 'Free Fire ka har mode, ek hi jagah! 🎮\n\nBattle Ground ho ya Clash Squad, Lone Wolf ho ya Esports Practice Scrims Matches, AU ESPORTZ pe sab ke tournaments milenge. Jo mode pasand, wahi khelo aur reward jeet ke dikhao 🏆\n\nSign up karte waqt mera code daalo aur extra bonus pao 🎁\n\nAb har match ek mauka hai.\nDownload Now: {LINK}\nReferral Code : {CODE}'
+};
+
+// Fetch T&C and Privacy dynamically from Admin Panel via Cloud Firestore
+async function fetchAppConfig() {
+    try {
+        const snap = await db.collection("app_settings").doc("app_config").get();
+        if (snap.exists) {
+            const data = snap.data();
+            if (typeof data.share_link === 'string' && /^https?:\/\//.test(data.share_link)) window.SHARE.link = data.share_link;
+            if (typeof data.share_message === 'string' && data.share_message.trim()) window.SHARE.message = data.share_message;
+            if (data.app_name) {
+                document.getElementById('welcome-app-name').innerText = `Welcome to ${data.app_name}`;
+            }
+            if (data.terms_rules && data.terms_rules.length > 0) {
+                window.LG.terms[1] = data.terms_rules;
+            }
+            if (data.privacy_rules && data.privacy_rules.length > 0) {
+                window.LG.privacy[1] = data.privacy_rules;
+            }
+        }
+    } catch(e) { console.log("Could not load dynamic app config"); }
+}
+fetchAppConfig();
+
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+document.getElementById('gbtn').onclick = async function() {
+    if(!okTerms()) return;
+    document.getElementById('lt').textContent = 'Opening Google...';
+    document.getElementById('load').classList.add('on');
+    
+    try {
+        const result = await auth.signInWithPopup(googleProvider);
+        const user = result.user;
+        
+        const docSnap = await db.collection("users").doc(user.uid).get();
+        
+        document.getElementById('load').classList.remove('on');
+        
+        if (!docSnap.exists) {
+            // New user - push to profile setup
+            toProfile(user.email, user.displayName);
+        } else {
+            const userData = docSnap.data();
+            if (userData.status && userData.status !== 'active') {
+                await auth.signOut();
+                clearLocalUser();
+                alert('Your account is not active. Please contact support.');
+                return;
+            }
+            saveLocalUser(userData);
+            window.location.href = 'home.html';
+        }
+    } catch (err) {
+        document.getElementById('load').classList.remove('on');
+        if(err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+            alert('Google Sign-In Error: ' + err.message);
+        }
+    }
+};
+
+window.resetRefError = function() {
+    let errBox = document.getElementById('ref-err');
+    errBox.textContent = '';
+    errBox.classList.remove('success-msg');
+}
+
+
+/* ---- Live username availability check (Available / Unavailable) ---- */
+var UN_OK = REF_OK_ICON();
+function REF_OK_ICON(){ return '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Available"><circle cx="12" cy="12" r="11" fill="#22C55E"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+var UN_BAD = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Unavailable"><circle cx="12" cy="12" r="11" fill="#EF4444"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+var unTimer = null, unSeq = 0, unLast = '', unState = 'none'; // unState: none | busy | ok | bad
+function unShow(kind, msg) {
+    unState = kind;
+    document.getElementById('un-st').innerHTML = kind === 'ok' ? UN_OK : kind === 'bad' ? UN_BAD : kind === 'busy' ? '<span class="mini"></span>' : '';
+    var box = document.getElementById('un-err');
+    box.classList.remove('success-msg'); box.classList.remove('bad');
+    if (kind === 'ok') box.classList.add('success-msg');
+    if (kind === 'bad') box.classList.add('bad');
+    box.textContent = msg || '';
+}
+window.verifyUn = async function() {
+    var u = document.getElementById('un').value.trim().toLowerCase();
+    var seq = ++unSeq;
+    unLast = u;
+    if (u === '') { unShow('none'); return; }
+    if (!/^[a-z0-9_]{3,15}$/.test(u)) { unShow('bad', 'Use 3–15 letters, numbers or _ only'); return; }
+    unShow('busy');
+    try {
+        var snap = await db.collection('usernames').doc(u).get();
+        if (seq !== unSeq) return;
+        var me = auth.currentUser ? auth.currentUser.uid : null;
+        if (snap.exists && snap.data().uid && snap.data().uid !== me) unShow('bad', 'Unavailable');
+        else unShow('ok', 'Available');
+    } catch (e) {
+        if (seq !== unSeq) return;
+        unShow('none', 'Could not check the username. Try again.');
+    }
+};
+window.unTyping = function() {
+    var el = document.getElementById('un');
+    var lower = el.value.toLowerCase();
+    if (lower !== el.value) el.value = lower;
+    clearTimeout(unTimer);
+    unSeq++;
+    unShow('none');
+    if (el.value.trim() === '') return;
+    unTimer = setTimeout(window.verifyUn, 500);
+};
+window.unBlur = function() {
+    clearTimeout(unTimer);
+    var v = document.getElementById('un').value.trim().toLowerCase();
+    if (v !== '' && v !== unLast) window.verifyUn();
+};
+
+/* ---- Live referral code check (green tick / red cross) ---- */
+var REF_OK = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Valid"><circle cx="12" cy="12" r="11" fill="#22C55E"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var REF_BAD = '<svg width="26" height="26" viewBox="0 0 24 24" aria-label="Invalid"><circle cx="12" cy="12" r="11" fill="#EF4444"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+var refTimer = null, refSeq = 0, refLast = '';
+
+function refShow(kind, msg) {
+    var st = document.getElementById('ref-st');
+    st.innerHTML = kind === 'ok' ? REF_OK : kind === 'bad' ? REF_BAD : kind === 'busy' ? '<span class="mini"></span>' : '';
+    var errBox = document.getElementById('ref-err');
+    errBox.classList.remove('success-msg');
+    errBox.textContent = msg || '';
+}
+
+window.verifyRef = async function() {
+    var code = document.getElementById('ref-code').value.trim().toLowerCase();
+    var mine = document.getElementById('un').value.trim().toLowerCase();
+    var seq = ++refSeq;
+    refLast = code;
+    if (code === '') { refShow('none'); return; }
+    if (!/^[a-z0-9_]{3,15}$/.test(code)) { refShow('bad', 'Invalid Referral Code'); return; }
+    if (code === mine) { refShow('bad', 'You cannot use your own referral code'); return; }
+    refShow('busy');
+    try {
+        var snap = await db.collection('usernames').doc(code).get();
+        if (seq !== refSeq) return;
+        var me = auth.currentUser ? auth.currentUser.uid : null;
+        if (!snap.exists || !snap.data().uid || snap.data().uid === me) refShow('bad', 'Invalid Referral Code');
+        else refShow('ok');
+    } catch (e) {
+        if (seq !== refSeq) return;
+        refShow('none', 'Could not check the code. Try again.');
+    }
+};
+
+window.refTyping = function() {
+    var rc = document.getElementById('ref-code');
+    var clean = rc.value.replace(/[\s*`@]/g, '').toLowerCase();
+    if (clean !== rc.value) rc.value = clean;
+    clearTimeout(refTimer);
+    refSeq++;
+    refShow('none');
+    if (document.getElementById('ref-code').value.trim() === '') return;
+    refTimer = setTimeout(window.verifyRef, 600);
+};
+
+/* ---- Copy / Share on the success screen ---- */
+var ICO_COPY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
+var ICO_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+var ICO_SHARE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+document.getElementById('cpy-i').innerHTML = ICO_COPY;
+document.getElementById('shr-i').innerHTML = ICO_SHARE;
+
+window.buildShareText = function(code) {
+    return String(window.SHARE.message).split('{CODE}').join(code).split('{LINK}').join(window.SHARE.link);
+};
+
+function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+    try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy'); document.body.removeChild(ta); return !!ok;
+    } catch (e) { return false; }
+}
+function setHint(msg) { document.getElementById('rhint').textContent = msg; }
+var HINT_DEFAULT = 'Copy your code or share it with friends';
+
+document.getElementById('cpy').onclick = function() {
+    var code = document.getElementById('du').textContent.trim();
+    if (!code) return;
+    var btn = this;
+    copyToClipboard(code).then(function(ok) {
+        if (ok) {
+            btn.classList.add('done'); document.getElementById('cpy-i').innerHTML = ICO_CHECK; setHint('Code copied');
+            setTimeout(function(){ btn.classList.remove('done'); document.getElementById('cpy-i').innerHTML = ICO_COPY; setHint(HINT_DEFAULT); }, 2000);
+        } else { setHint('Could not copy. Press and hold the code to copy it.'); }
+    });
+};
+
+document.getElementById('shr').onclick = async function() {
+    var code = document.getElementById('du').textContent.trim();
+    if (!code) return;
+    var text = window.buildShareText(code);
+    try {
+        if (navigator.share) { await navigator.share({ text: text }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    var w = null;
+    try { w = window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank'); } catch (e) {}
+    if (!w) {
+        var ok = await copyToClipboard(text);
+        setHint(ok ? 'Message copied. Paste it in any app to share.' : 'Sharing is not available on this device.');
+        setTimeout(function(){ setHint(HINT_DEFAULT); }, 3500);
+    }
+};
+
+window.refBlur = function() {
+    clearTimeout(refTimer);
+    var v = document.getElementById('ref-code').value.trim().toLowerCase();
+    if (v !== '' && v !== refLast) window.verifyRef();
+};
+
+document.getElementById('reg').onclick = async function(){
+    var n = document.getElementById('nm').value.trim().slice(0, 60);
+    var u = document.getElementById('un').value.trim().toLowerCase();
+    var refCode = document.getElementById('ref-code').value.trim().toLowerCase();
+    
+    if(n.length < 2) { document.getElementById('nm').focus(); return; }
+    if(!/^[a-z0-9_]{3,15}$/.test(u)) { unShow('bad', 'Username must be 3–15 lowercase letters, numbers or _'); return; }
+    if (unState === 'bad' && unLast === u) { document.getElementById('un').focus(); return; }
+    window.resetRefError();
+
+    document.getElementById('lt').textContent = 'Creating account…';
+    document.getElementById('load').classList.add('on');
+
+    try {
+        const currentUser = auth.currentUser;
+        if (!currentUser) throw new Error("Authentication failed. Try logging in again.");
+        let uid = currentUser.uid;
+
+        // 1. Validate optional referral code before claiming username
+        let referrerUid = null;
+        if (refCode !== '') {
+            if (refCode === u) {
+                document.getElementById('load').classList.remove('on');
+                let errBox = document.getElementById('ref-err');
+                errBox.textContent = 'You cannot use your own referral code';
+                errBox.classList.remove('success-msg');
+                document.getElementById('ref-code').focus();
+                return;
+            }
+            const refSnap = await db.collection("usernames").doc(refCode).get();
+            if (!refSnap.exists || !refSnap.data().uid || refSnap.data().uid === uid) {
+                document.getElementById('load').classList.remove('on');
+                let errBox = document.getElementById('ref-err');
+                errBox.textContent = 'Invalid Referral Code';
+                errBox.classList.remove('success-msg');
+                document.getElementById('ref-code').focus();
+                return;
+            }
+            referrerUid = refSnap.data().uid;
+        }
+
+        // 2. One atomic step: claim username + create profile + create empty wallet
+        const unameRef  = db.collection("usernames").doc(u);
+        const userRef   = db.collection("users").doc(uid);
+        const walletRef = db.collection("wallets").doc(uid);
+
+        await db.runTransaction(async (tx) => {
+            const un = await tx.get(unameRef);
+            if (un.exists && un.data().uid !== uid) throw new Error("Username already taken");
+            if (!un.exists) tx.set(unameRef, { uid: uid, createdAt: TS() });
+            tx.set(userRef, {
+                uid: uid,
+                fullName: n,
+                username: u,
+                email: currentUser.email,
+                referredBy: referrerUid || null,
+                status: "active",
+                termsAcceptedAt: TS(),
+                termsVersion: TERMS_VERSION,
+                createdAt: TS()
+            });
+            tx.set(walletRef, { deposit: 0, winning: 0, createdAt: TS() });
+        });
+
+        // Local copy for the app pages
+        localStorage.setItem('device_already_registered', 'true');
+        saveLocalUser({ uid: uid, fullName: n, username: u, email: currentUser.email });
+
+        document.getElementById('load').classList.remove('on');
+        
+        document.getElementById('dn').textContent = 'Welcome, ' + n.split(' ')[0] + '!';
+        document.getElementById('du').textContent = u;
+        go('s-done');
+    } catch (err) {
+        document.getElementById('load').classList.remove('on');
+        if (/already taken/i.test(err.message)) unShow('bad', 'Unavailable');
+        else { unShow('none'); document.getElementById('un-err').textContent = err.message.replace('Firebase: ', ''); }
+    }
+};
+</script>
+
+<script>
+// Opening: the screen opens from the top point (the logo spot), right after splash.html.
+document.getElementById('p').classList.add('play');
+
+// If someone is already signed in, they never need this page.
+(function(){
+    var unsub = auth.onAuthStateChanged(async function(user) {
+        unsub();
+        if (!user) return;
+        try {
+            var snap = await db.collection('users').doc(user.uid).get();
+            if (!snap.exists) {
+                // Signed in with Google earlier but did not finish the profile -> continue from there
+                toProfile(user.email, user.displayName);
+                return;
+            }
+            var d = snap.data();
+            if (d.status && d.status !== 'active') {
+                await auth.signOut();
+                clearLocalUser();
+                alert('Your account is not active. Please contact support.');
+                return;
+            }
+            saveLocalUser(d);
+            window.location.replace('home.html');
+        } catch (e) { /* offline: stay here */ }
+    });
+})();
+
+// 🔥 PAGE UI LOGIC 🔥
+var $=function(i){return document.getElementById(i)},P=$('p'),email='',pre='',cur='s-welcome',tm;
+
+function go(id){var a=$(cur),b=$(id);if(a===b)return;a.classList.remove('on');a.classList.add('off');b.classList.remove('off');b.classList.add('on');cur=id;setTimeout(function(){a.classList.remove('off');if(a.id!==cur)a.style.transform='translateX(100%)';setTimeout(function(){a.style.transform=''},60)},460)}
+document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){go(b.dataset.go)}});
+
+var terms=$('terms');terms.onclick=function(e){if(e.target.tagName==='A'){openLegal(e.target.dataset.l)}else terms.classList.toggle('c')};
+function okTerms(){if(terms.classList.contains('c'))return true;terms.classList.add('shake');setTimeout(function(){terms.classList.remove('shake')},450);return false}
+function sheet(on){$('dim').classList.toggle('on',on);$('sheet').classList.toggle('on',on)}
+
+function toProfile(em,nm){ email=em; $('pe').value=em; $('nm').value=nm||''; $('un').value=''; $('un-err').textContent=''; go('s-profile'); }
+
+$('dim').onclick=function(){sheet(false)};
+$('again').onclick=function(){ window.location.href = 'home.html'; };
+
+function openLegal(k){
+    var d = window.LG[k];
+    $('lti').textContent=d[0];
+    var body = $('lbody');
+    body.textContent = '';
+    d[1].forEach(function(x){
+        var t = x.title !== undefined ? x.title : x[0];
+        var desc = x.desc !== undefined ? x.desc : x[1];
+        var h = document.createElement('h4'); h.textContent = t;
+        var p = document.createElement('p'); p.style.whiteSpace = 'pre-line'; p.textContent = desc;
+        body.appendChild(h); body.appendChild(p);
+    });
+    body.scrollTop=0;
+    $('legal').classList.add('on')
+}
+$('lc').onclick=function(){$('legal').classList.remove('on')};
+</script>
+</body>
+</html>
