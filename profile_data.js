@@ -299,11 +299,11 @@
             }
 
             const playWrap = document.createElement('div');
-            playWrap.className = 'absolute bottom-2.5 right-2.5 z-[3] pointer-events-none';
+            playWrap.className = 'absolute bottom-1.5 right-1.5 z-[3] pointer-events-none';
             const playBtn = document.createElement('div');
-            playBtn.className = 'flex items-center justify-center w-[42px] h-[28px] bg-[#FF0000] rounded-lg group-hover:scale-110 transition-transform shadow-md';
+            playBtn.className = 'flex items-center justify-center w-[30px] h-[20px] bg-[#FF0000] rounded-md group-hover:scale-110 transition-transform shadow-md';
             const tri = document.createElement('div');
-            tri.className = 'w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-0.5';
+            tri.className = 'w-0 h-0 border-t-[4px] border-t-transparent border-l-[7px] border-l-white border-b-[4px] border-b-transparent ml-0.5';
             playBtn.appendChild(tri);
             playWrap.appendChild(playBtn);
             card.appendChild(playWrap);
