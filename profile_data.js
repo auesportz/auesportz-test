@@ -5,13 +5,11 @@
 (function () {
     'use strict';
 
-    // Paste your deployed Cloudflare Worker URL here (must start with https://)
-    const UPLOAD_URL = 'PASTE_WORKER_URL_HERE';
-    window.AU_UPLOAD_URL = UPLOAD_URL;
-
     const APP_CONFIG_CACHE_KEY = 'au_app_config_cache_v1';
-    const MAX_RAW_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB before compression
-    const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    // old_profile.html had an empty #about-tags-container (populated from app_settings/app_config/about).
+    // Paste old About Us sections here as { title, desc, hasEmail, email } when provided.
+    const DEFAULT_ABOUT_SECTIONS = [];
 
     // Firebase initialization (same web config as index.html)
     const firebaseConfig = {
@@ -59,93 +57,6 @@
 
     window.addEventListener('beforeunload', cleanupListeners);
 
-    function isUploadUrlConfigured(url) {
-        return typeof url === 'string' &&
-            url.trim() !== '' &&
-            url.indexOf('PASTE_WORKER_URL_HERE') === -1 &&
-            window.isSafeHttpsUrl(url);
-    }
-
-    // ==========================================
-    // SHARED IMAGE COMPRESSION + WORKER UPLOAD
-    // ==========================================
-    function compressImageToBlob(file, maxDim, quality) {
-        return new Promise(function (resolve, reject) {
-            const reader = new FileReader();
-            reader.onerror = function () { reject(new Error('READ_FAILED')); };
-            reader.onload = function (ev) {
-                const img = new Image();
-                img.onerror = function () { reject(new Error('INVALID_IMAGE')); };
-                img.onload = function () {
-                    let width = img.width;
-                    let height = img.height;
-                    if (width > height) {
-                        if (width > maxDim) {
-                            height = Math.round(height * (maxDim / width));
-                            width = maxDim;
-                        }
-                    } else if (height > maxDim) {
-                        width = Math.round(width * (maxDim / height));
-                        height = maxDim;
-                    }
-                    const canvas = document.createElement('canvas');
-                    canvas.width = Math.max(1, width);
-                    canvas.height = Math.max(1, height);
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    canvas.toBlob(function (blob) {
-                        if (!blob) return reject(new Error('COMPRESS_FAILED'));
-                        resolve(blob);
-                    }, 'image/jpeg', quality);
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
-    window.auUploadCompressedImage = async function (file, maxDim, quality) {
-        const uploadUrl = window.AU_UPLOAD_URL || UPLOAD_URL;
-        if (!isUploadUrlConfigured(uploadUrl)) {
-            throw new Error('UPLOAD_NOT_READY');
-        }
-        if (!file) throw new Error('NO_FILE');
-        if (ALLOWED_IMAGE_TYPES.indexOf(file.type) === -1) {
-            throw new Error('INVALID_TYPE');
-        }
-        if (file.size > MAX_RAW_IMAGE_BYTES) {
-            throw new Error('FILE_TOO_LARGE');
-        }
-
-        const user = window.auth.currentUser;
-        if (!user) throw new Error('NOT_SIGNED_IN');
-
-        const blob = await compressImageToBlob(file, maxDim || 512, quality || 0.8);
-        if (blob.size > 1024 * 1024) {
-            throw new Error('COMPRESSED_TOO_LARGE');
-        }
-
-        const idToken = await user.getIdToken();
-        const formData = new FormData();
-        formData.append('image', blob, 'upload.jpg');
-
-        const response = await fetch(uploadUrl.trim(), {
-            method: 'POST',
-            headers: {
-                Authorization: 'Bearer ' + idToken
-            },
-            body: formData
-        });
-
-        let json = null;
-        try { json = await response.json(); } catch (_) {}
-
-        if (!response.ok || !json || !window.isSafeHttpsUrl(json.url)) {
-            throw new Error((json && json.error) || 'UPLOAD_FAILED');
-        }
-        return json.url.trim();
-    };
-
     // ==========================================
     // RENDER PROFILE, WALLET & STATS
     // ==========================================
@@ -190,15 +101,22 @@
     // ==========================================
     // SAFE DOM RENDERING FOR APP_CONFIG
     // ==========================================
-    function setSafeLink(elementId, url) {
+    function setAboutSocialLink(elementId, url) {
         const el = document.getElementById(elementId);
         if (!el) return;
+        el.classList.remove('hidden');
         if (window.isSafeHttpsUrl(url)) {
             el.href = url.trim();
-            el.classList.remove('hidden');
+            el.target = '_blank';
+            el.rel = 'noopener noreferrer';
+            el.onclick = null;
         } else {
             el.href = '#';
-            el.classList.add('hidden');
+            el.removeAttribute('target');
+            el.onclick = function (e) {
+                e.preventDefault();
+                window.aeroShowToast('LINK NOT ADDED');
+            };
         }
     }
 
@@ -239,47 +157,54 @@
     }
 
     function renderAboutSection(data) {
+        const cfg = data && typeof data === 'object' ? data : {};
         const descEl = document.getElementById('display-about-desc');
-        if (descEl && data.about_header && data.about_header.desc) {
-            descEl.textContent = String(data.about_header.desc);
+        if (descEl && cfg.about_header && cfg.about_header.desc) {
+            descEl.textContent = String(cfg.about_header.desc);
         }
 
-        const sl = data.about_social_links || {};
-        setSafeLink('link-about-ig', sl.instagram);
-        setSafeLink('link-about-yt', sl.youtube);
-        setSafeLink('link-about-discord', sl.discord);
-        setSafeLink('link-about-wa', sl.whatsapp);
+        const sl = cfg.about_social_links || {};
+        setAboutSocialLink('link-about-ig', sl.instagram);
+        setAboutSocialLink('link-about-yt', sl.youtube);
+        setAboutSocialLink('link-about-discord', sl.discord);
+        setAboutSocialLink('link-about-wa', sl.whatsapp);
 
         const tagsBox = document.getElementById('about-tags-container');
         if (!tagsBox) return;
         tagsBox.textContent = '';
 
-        const aboutItems = Array.isArray(data.about) ? data.about : [];
+        const rawAbout = Array.isArray(cfg.about) ? cfg.about : [];
+        const hasAdminAbout = rawAbout.some(function (item) {
+            return item && typeof item === 'object' && (String(item.title || '').trim() !== '' || String(item.desc || '').trim() !== '');
+        });
+        const aboutItems = hasAdminAbout ? rawAbout : DEFAULT_ABOUT_SECTIONS;
+
         aboutItems.forEach(function (item) {
             if (!item || typeof item !== 'object') return;
-            if (!item.title && !item.desc) return;
+            const titleText = String(item.title || '').trim();
+            const descText = String(item.desc || '').trim();
+            if (!titleText && !descText) return;
 
             const wrap = document.createElement('div');
-            wrap.className = 'bg-white rounded-2xl p-4 shadow-raised border border-white w-full';
+            wrap.className = 'mb-5 w-full';
 
-            if (item.title) {
+            if (titleText) {
                 const h4 = document.createElement('h4');
-                h4.className = 'text-royalBlue font-black text-[15px] uppercase tracking-wide mb-1';
-                h4.textContent = String(item.title);
+                h4.className = 'text-ink font-black text-[16px] uppercase tracking-wide mb-1';
+                h4.textContent = titleText;
                 wrap.appendChild(h4);
             }
-            if (item.desc) {
+            if (descText) {
                 const p = document.createElement('p');
-                p.className = 'text-textMuted text-xs leading-relaxed font-bold mb-2';
-                p.style.whiteSpace = 'pre-line';
-                p.textContent = String(item.desc);
+                p.className = 'text-textMuted text-xs leading-relaxed font-bold whitespace-pre-line mb-1';
+                p.textContent = descText;
                 wrap.appendChild(p);
             }
             if (item.hasEmail && window.isSafeEmail(item.email)) {
                 const cleanEmail = item.email.trim();
                 const a = document.createElement('a');
                 a.href = 'mailto:' + cleanEmail;
-                a.className = 'inline-flex items-center gap-2 mt-1 no-underline scale-btn border border-borderLight px-3 py-1.5 rounded-full bg-lilac';
+                a.className = 'flex items-center gap-2 mt-1 mb-2 no-underline scale-btn w-fit border border-gray-200 px-3 py-1.5 rounded-full bg-white shadow-sm';
 
                 const iconWrap = document.createElement('div');
                 iconWrap.className = 'bg-royalBlue w-6 h-6 rounded-full flex items-center justify-center shrink-0';
@@ -313,6 +238,8 @@
             return;
         }
 
+        const svgNS = 'http://www.w3.org/2000/svg';
+
         list.forEach(function (item) {
             if (!item || typeof item !== 'object') return;
             const ytLink = window.isSafeHttpsUrl(item.ytLink) ? item.ytLink.trim() : '';
@@ -322,7 +249,7 @@
             wrapper.className = 'bg-white rounded-2xl p-3.5 shadow-raised border border-white mb-4';
 
             const card = document.createElement('div');
-            card.className = 'w-full h-44 rounded-xl border border-borderLight flex items-center justify-center relative overflow-hidden mb-3 group cursor-pointer bg-royalBlue scale-btn';
+            card.className = 'w-full h-44 rounded-xl border border-borderLight flex items-center justify-center relative overflow-hidden mb-3 group cursor-pointer bg-[#7A7A7A] scale-btn';
             if (ytLink) {
                 card.addEventListener('click', function () {
                     window.open(ytLink, '_blank', 'noopener,noreferrer');
@@ -330,12 +257,32 @@
             }
 
             const poster = document.createElement('div');
-            poster.className = 'w-full h-full bg-royalBlue flex items-center justify-center pointer-events-none p-2';
-            const brandText = document.createElement('div');
-            brandText.className = 'font-esports normal-case text-[54px] font-black italic text-white leading-none tracking-wide drop-shadow-md text-center -skew-x-12 whitespace-nowrap';
-            brandText.style.textTransform = 'none';
-            brandText.textContent = 'AU Esportz';
-            poster.appendChild(brandText);
+            poster.className = 'w-full h-full bg-[#7A7A7A] flex items-center justify-center pointer-events-none';
+
+            const posterSvg = document.createElementNS(svgNS, 'svg');
+            posterSvg.setAttribute('viewBox', '0 0 1000 440');
+            posterSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            posterSvg.setAttribute('role', 'img');
+            posterSvg.setAttribute('aria-label', 'AU Esportz');
+            posterSvg.setAttribute('class', 'w-full h-full block');
+
+            const textEl = document.createElementNS(svgNS, 'text');
+            textEl.setAttribute('x', '0');
+            textEl.setAttribute('y', '0');
+            textEl.setAttribute('text-anchor', 'middle');
+            textEl.setAttribute('textLength', '845');
+            textEl.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+            textEl.setAttribute('fill', '#FFFFFF');
+            textEl.setAttribute('transform', 'translate(482, 290) skewX(-13)');
+            textEl.style.fontFamily = "'Teko', sans-serif";
+            textEl.style.fontWeight = '700';
+            textEl.style.fontSize = '235px';
+            textEl.style.textTransform = 'none';
+            textEl.style.filter = 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))';
+            textEl.textContent = 'AU Esportz';
+
+            posterSvg.appendChild(textEl);
+            poster.appendChild(posterSvg);
             card.appendChild(poster);
 
             if (thumbUrl) {
@@ -351,16 +298,12 @@
                 card.appendChild(img);
             }
 
-            const overlay = document.createElement('div');
-            overlay.className = 'absolute inset-0 bg-black/20 group-hover:bg-black/35 transition-all z-[2] pointer-events-none';
-            card.appendChild(overlay);
-
             const playWrap = document.createElement('div');
-            playWrap.className = 'absolute inset-0 flex items-center justify-center z-[3] pointer-events-none';
+            playWrap.className = 'absolute bottom-2.5 right-2.5 z-[3] pointer-events-none';
             const playBtn = document.createElement('div');
-            playBtn.className = 'flex items-center justify-center w-[58px] h-[38px] bg-[#FF0000] rounded-xl group-hover:scale-110 transition-transform shadow-md';
+            playBtn.className = 'flex items-center justify-center w-[42px] h-[28px] bg-[#FF0000] rounded-lg group-hover:scale-110 transition-transform shadow-md';
             const tri = document.createElement('div');
-            tri.className = 'w-0 h-0 border-t-[9px] border-t-transparent border-l-[15px] border-l-white border-b-[9px] border-b-transparent ml-1';
+            tri.className = 'w-0 h-0 border-t-[6px] border-t-transparent border-l-[10px] border-l-white border-b-[6px] border-b-transparent ml-0.5';
             playBtn.appendChild(tri);
             playWrap.appendChild(playBtn);
             card.appendChild(playWrap);
@@ -419,6 +362,9 @@
             console.error('app_config fetch error:', err);
         }
     }
+
+    // Initialize About Us social buttons and fallback sections immediately
+    renderAboutSection({});
 
     // ==========================================
     // AVATAR UPLOAD HANDLER
@@ -764,7 +710,7 @@
             window.aeroCloseLogout();
             window.aeroShowToast('LOGGED OUT');
             setTimeout(function () {
-                window.location.replace('index.html');
+                window.location.replace('login.html');
             }, 450);
         } catch (err) {
             console.error('Logout error:', err);
@@ -781,7 +727,7 @@
 
     async function initProfileForUser(user) {
         if (!user || !user.uid) {
-            window.location.replace('index.html');
+            window.location.replace('login.html');
             return;
         }
         if (hasInitializedForUid === user.uid) return;
@@ -799,13 +745,13 @@
             // 1. Verify users/{uid}
             const userDoc = await window.fs.collection('users').doc(user.uid).get();
             if (!userDoc.exists) {
-                window.location.replace('index.html');
+                window.location.replace('login.html');
                 return;
             }
             const uData = userDoc.data() || {};
             if (uData.status !== 'active') {
                 await window.auth.signOut();
-                window.location.replace('index.html');
+                window.location.replace('login.html');
                 return;
             }
 
@@ -905,7 +851,7 @@
     window.auth.onAuthStateChanged(function (user) {
         if (!user) {
             cleanupListeners();
-            window.location.replace('index.html');
+            window.location.replace('login.html');
             return;
         }
         initProfileForUser(user);
