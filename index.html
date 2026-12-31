@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0055FF">
-<title>AU ESPORTZ</title>
+<title>AU Esportz</title>
 
 <!-- FIREBASE (only to check who is logged in) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -48,7 +48,7 @@ body{display:flex;align-items:center;justify-content:center;flex-direction:colum
 <body>
 <!-- SPLASH: only the logo animation. After it, the app decides where to go:
      logged in  -> home.html
-     logged out -> index.html (Continue with Google) -->
+     logged out -> login.html (Continue with Google) -->
 <div class="phone" id="p">
  <div class="splash"><div class="box">
     <svg class="st" id="stroke" viewBox="0 0 416 418.4"></svg>
@@ -74,7 +74,7 @@ body{display:flex;align-items:center;justify-content:center;flex-direction:colum
 <script>
 // ===== Where to go after the animation (change names here only) =====
 var HOME_PAGE  = 'home.html';
-var LOGIN_PAGE = 'index.html';
+var LOGIN_PAGE = 'login.html';
 var ANIM_MS    = 4400;   // logo animation length (ms) - do not shorten, it cuts the animation
 var MAX_WAIT   = 9000;   // if the check takes too long, decide from the saved profile
 
