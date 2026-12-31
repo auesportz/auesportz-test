@@ -741,8 +741,8 @@
             localStorage.removeItem('isMiniAdmin');
         } catch (_) {}
 
+        // 1. Verify users/{uid}
         try {
-            // 1. Verify users/{uid}
             const userDoc = await window.fs.collection('users').doc(user.uid).get();
             if (!userDoc.exists) {
                 window.location.replace('login.html');
@@ -784,8 +784,19 @@
             if (typeof window.aeroSyncEditProfileModal === 'function') {
                 window.aeroSyncEditProfileModal(false);
             }
+        } catch (err) {
+            console.error('Profile users/{uid} load error:', err);
+            if (window.auProfileLoadState !== 'loaded') {
+                window.auProfileLoadState = 'error';
+                if (typeof window.aeroSyncEditProfileModal === 'function') {
+                    window.aeroSyncEditProfileModal(false);
+                }
+            }
+            window.aeroShowToast('FAILED TO LOAD PROFILE');
+        }
 
-            // 2. Load player_profiles/{uid} (live single-doc listener)
+        // 2. Load player_profiles/{uid} (live single-doc listener)
+        try {
             const unsubProfile = window.fs.collection('player_profiles').doc(user.uid)
                 .onSnapshot(function (snap) {
                     const p = snap.exists ? (snap.data() || {}) : {};
@@ -798,8 +809,12 @@
                     console.error('player_profiles listener error:', err);
                 });
             unsubscribers.push(unsubProfile);
+        } catch (err) {
+            console.error('player_profiles listener setup error:', err);
+        }
 
-            // 3. Load wallets/{uid} (own doc, display only)
+        // 3. Load wallets/{uid} (own doc, display only)
+        try {
             const unsubWallet = window.fs.collection('wallets').doc(user.uid)
                 .onSnapshot(function (snap) {
                     const w = snap.exists ? (snap.data() || {}) : {};
@@ -809,26 +824,39 @@
                     paintWalletAndStats(0, 0);
                 });
             unsubscribers.push(unsubWallet);
+        } catch (err) {
+            console.error('wallets listener setup error:', err);
+        }
 
-            // 4. Check admins/{uid} for Mini Admin Dashboard button
-            try {
-                const adminDoc = await window.fs.collection('admins').doc(user.uid).get();
+        // 4. Check admins/{uid} for Mini Admin Dashboard button (live listener)
+        try {
+            const unsubAdmin = window.fs.collection('admins').doc(user.uid).onSnapshot(function (snap) {
                 const miniBtn = document.getElementById('btn-mini-admin');
-                if (miniBtn) {
-                    if (adminDoc.exists && adminDoc.data() && adminDoc.data().role === 'mini') {
-                        miniBtn.classList.remove('hidden');
-                    } else {
-                        miniBtn.classList.add('hidden');
-                    }
-                }
-            } catch (err) {
-                console.error('admins check error:', err);
-            }
+                if (!miniBtn) return;
+                const d = snap.exists ? (snap.data() || {}) : null;
+                if (d && d.role === 'mini') miniBtn.classList.remove('hidden');
+                else miniBtn.classList.add('hidden');
+            }, function (err) {
+                console.error('admins listener error:', err && err.code, err && err.message);
+                const miniBtn = document.getElementById('btn-mini-admin');
+                if (miniBtn) miniBtn.classList.add('hidden');
+            });
+            unsubscribers.push(unsubAdmin);
+        } catch (err) {
+            console.error('admins listener setup error:', err && err.code, err && err.message);
+            const miniBtn = document.getElementById('btn-mini-admin');
+            if (miniBtn) miniBtn.classList.add('hidden');
+        }
 
-            // 5. Load public app_settings/app_config
+        // 5. Load public app_settings/app_config
+        try {
             loadAppConfig();
+        } catch (err) {
+            console.error('app_config setup error:', err);
+        }
 
-            // 6. Initialize shared Support & Live Chat module
+        // 6. Initialize shared Support & Live Chat module
+        try {
             if (typeof window.auSupportInit === 'function') {
                 window.auSupportInit({
                     uid: window.auProfileState.uid,
@@ -837,14 +865,7 @@
                 });
             }
         } catch (err) {
-            console.error('Profile users/{uid} load error:', err);
-            if (window.auProfileLoadState !== 'loaded') {
-                window.auProfileLoadState = 'error';
-                if (typeof window.aeroSyncEditProfileModal === 'function') {
-                    window.aeroSyncEditProfileModal(false);
-                }
-            }
-            window.aeroShowToast('FAILED TO LOAD PROFILE');
+            console.error('support init error:', err);
         }
     }
 
