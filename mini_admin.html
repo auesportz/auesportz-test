@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AU Esportz - Mini Admin</title>
+
+    <!-- Firebase Compat SDK 10.8.0 (App, Auth, Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royalBlue: '#0055FF',
+                        sunflower: '#FFC93C',
+                        lilac: '#F1EEFF',
+                        ink: '#0B0B12',
+                        bgMain: '#F1EEFF',
+                        bgCard: '#FFFFFF',
+                        textDark: '#0B0B12',
+                        textMuted: '#6B7280',
+                        borderLight: '#E5E7EB',
+                        danger: '#FA1E1E',
+                        greenPro: '#22C55E',
+                        orangePro: '#F97316'
+                    },
+                    fontFamily: {
+                        esports: ['Teko', 'sans-serif'],
+                        body: ['Inter', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'raised': '0 6px 18px rgba(11, 11, 18, 0.07)',
+                        'header-blue': '0 8px 20px rgba(0, 85, 255, 0.22)',
+                        'sunflower-glow': '0 6px 16px rgba(255, 201, 60, 0.42)'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            height: 100dvh;
+            max-width: 100vw;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #F1EEFF;
+            color: #0B0B12;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+            overflow-x: hidden;
+        }
+        .font-esports { font-family: 'Teko', sans-serif; text-transform: uppercase; }
+        .font-esports.normal-case { text-transform: none; }
+        ::-webkit-scrollbar { display: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; display: block; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .auth-input {
+            background: #F1EEFF;
+            border: 1.5px solid #E5E7EB;
+            color: #0B0B12;
+            font-weight: 600;
+            width: 100%;
+            min-width: 0;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .auth-input:focus {
+            border-color: #0055FF;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(0, 85, 255, 0.12);
+        }
+        .auth-input::placeholder { color: #9CA3AF; font-weight: 500; }
+        .auth-input:disabled {
+            opacity: 0.78;
+            cursor: not-allowed;
+            color: #6B7280;
+            -webkit-text-fill-color: #6B7280;
+        }
+
+        .scale-btn { transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .scale-btn:active { transform: scale(0.96); }
+        .scale-btn:disabled { opacity: 0.55; pointer-events: none; }
+
+        .pop-animate { animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+        .toast-animate-bottom { animation: slideUpToast 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUpToast { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .task-rect-wrap {
+            background: #FFFFFF;
+            padding: 5px;
+            border-radius: 14px;
+            border: 1px solid #E5E7EB;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+        .task-rect-btn {
+            background: #F1EEFF;
+            border: 1px solid transparent;
+            color: #6B7280;
+            border-radius: 10px;
+            padding: 8px 4px;
+            font-size: 9.5px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .task-rect-btn:active { transform: scale(0.94); }
+        .task-rect-btn.active {
+            background: #0055FF;
+            border-color: #0055FF;
+            color: #FFFFFF;
+            box-shadow: 0 4px 10px rgba(0, 85, 255, 0.3);
+        }
+
+        /* Bottom Navigation (same style as original, brand colours only + safe area) */
+        .mini-nav {
+            width: 100%;
+            background: #FFFFFF;
+            border-top: 1px solid #E5E7EB;
+            box-shadow: 0 -4px 18px rgba(11, 11, 18, 0.06);
+            flex-shrink: 0;
+            z-index: 50;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .mini-nav-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+            height: 4rem;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 0.5rem;
+        }
+        .nav-item {
+            width: 64px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding-bottom: 2px;
+        }
+        .nav-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            color: #6B7280;
+            transition: all 0.2s ease;
+            border-radius: 16px;
+        }
+        .nav-item.active { padding-bottom: 4px; justify-content: flex-end; }
+        .nav-item.active .nav-box {
+            background-color: #0055FF;
+            width: 60px;
+            height: 54px;
+            color: #FFFFFF;
+            box-shadow: 0 4px 10px rgba(0, 85, 255, 0.35);
+        }
+        .nav-item.active .nav-icon { font-size: 19px; margin-bottom: 3px; }
+        .nav-item.active .nav-text { display: block; animation: slideUpText 0.25s ease; }
+        @keyframes slideUpText { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+        #mini-auth-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            background: #F1EEFF;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+        #mini-auth-loader .ring {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 4px solid #DDD6F7;
+            border-top-color: #0055FF;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-[100dvh] w-full flex flex-col bg-lilac text-ink">
+
+    <!-- FULL-SCREEN AUTH & ROLE GUARD LOADER -->
+    <div id="mini-auth-loader">
+        <div class="ring" id="mini-auth-ring"></div>
+        <p id="mini-auth-msg" class="text-[11px] font-black uppercase tracking-widest text-textMuted text-center px-6">Checking mini admin access...</p>
+        <button type="button" id="mini-auth-retry" class="hidden bg-sunflower text-ink font-black text-xs uppercase tracking-widest px-5 py-2.5 rounded-xl shadow-sunflower-glow scale-btn" onclick="location.reload()">Retry</button>
+    </div>
+
+    <!-- STACKED PILL TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-auto max-w-[92%] z-[1200] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    <!-- BLUE HEADER (SAME HEIGHT AS ORIGINAL, ADMIN PANEL / PROFILE STYLE) -->
+    <header id="home-top-header" class="w-full z-40 bg-royalBlue shadow-header-blue shrink-0 min-h-[72px] flex items-center">
+        <div class="max-w-md mx-auto w-full px-4 py-3 flex items-center gap-3 min-w-0">
+            <button type="button" onclick="window.location.href='profile.html'" title="Back to Profile" aria-label="Back to Profile" class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0 scale-btn">
+                <i class="fa-solid fa-arrow-left text-base"></i>
+            </button>
+            <div class="flex-1 min-w-0">
+                <p class="text-[9px] text-white/80 font-black uppercase tracking-widest leading-none mb-1">AU Esportz • Mini Admin</p>
+                <h1 class="font-esports text-[28px] text-white leading-none tracking-wider truncate m-0">
+                    WELCOME BACK, <span id="header-admin-name" class="text-sunflower">ADMIN</span>
+                </h1>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 overflow-y-auto overflow-x-hidden w-full max-w-md mx-auto px-3.5 pt-3 pb-5 custom-scrollbar relative z-10 min-w-0">
+
+        <!-- HOME TAB -->
+        <div id="tab-home" class="tab-content block space-y-2.5 min-w-0">
+
+            <!-- COMPACT HOME PROFILE CARD -->
+            <div class="bg-royalBlue rounded-2xl px-3 py-2.5 shadow-header-blue">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-11 h-11 rounded-xl border border-white/80 shrink-0 bg-white p-1 flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <g transform="translate(-9, 31) scale(0.58)">
+                                <path d="M 30 38 A 20 20 0 0 1 70 38" fill="none" stroke="#0055FF" stroke-width="5.2" stroke-linecap="round"/>
+                                <rect x="26.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <rect x="66.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <ellipse cx="50" cy="42" rx="15" ry="17" fill="#0055FF"/>
+                                <path d="M 67 45 Q 63 53.5 51 53.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+                                <rect x="47" y="51" width="7" height="4.6" rx="2.3" fill="#ffffff"/>
+                                <path d="M 18 89 L 20.5 72 Q 21.5 66 29 63.5 L 42 59.5 L 50 67.5 L 58 59.5 L 71 63.5 Q 78.5 66 79.5 72 L 82 89 Z" fill="#0055FF"/>
+                            </g>
+                            <g transform="translate(51, 31) scale(0.58)">
+                                <path d="M 30 38 A 20 20 0 0 1 70 38" fill="none" stroke="#0055FF" stroke-width="5.2" stroke-linecap="round"/>
+                                <rect x="26.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <rect x="66.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <ellipse cx="50" cy="42" rx="15" ry="17" fill="#0055FF"/>
+                                <path d="M 67 45 Q 63 53.5 51 53.5" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+                                <rect x="47" y="51" width="7" height="4.6" rx="2.3" fill="#ffffff"/>
+                                <path d="M 18 89 L 20.5 72 Q 21.5 66 29 63.5 L 42 59.5 L 50 67.5 L 58 59.5 L 71 63.5 Q 78.5 66 79.5 72 L 82 89 Z" fill="#0055FF"/>
+                            </g>
+                            <g>
+                                <path d="M 30 38 A 20 20 0 0 1 70 38" fill="none" stroke="#0055FF" stroke-width="4.6" stroke-linecap="round"/>
+                                <rect x="26.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <rect x="66.5" y="34" width="7" height="14" rx="3.2" fill="#0055FF"/>
+                                <ellipse cx="50" cy="42" rx="15" ry="17" fill="#0055FF"/>
+                                <path d="M 67 45 Q 63 53.5 51 53.5" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+                                <rect x="47" y="51.2" width="7" height="4.4" rx="2.2" fill="#ffffff"/>
+                                <path d="M 19 89 L 21.5 72 Q 22.5 66 29.5 63.5 L 42 59.5 L 50 67.5 L 58 59.5 L 70.5 63.5 Q 77.5 66 78.5 72 L 81 89 Z" fill="#0055FF" stroke="#ffffff" stroke-width="5.5" stroke-linejoin="round" paint-order="stroke"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="inline-flex items-center gap-1 bg-white/20 px-1.5 py-0.5 rounded text-[8px] text-white font-black uppercase tracking-wider max-w-full">
+                                <i class="fa-solid fa-shield-halved text-[7px]"></i>
+                                <span class="truncate">HOST: <span id="display-host-name">NOT SET</span></span>
+                            </span>
+                            <a id="display-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 bg-[#25D366] text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">
+                                <i class="fa-brands fa-whatsapp text-[9px]"></i> WA OK
+                            </a>
+                            <button type="button" id="display-whatsapp-empty" onclick="openEditProfileModal()" class="inline-flex items-center gap-1 bg-sunflower text-ink text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider scale-btn">
+                                <i class="fa-brands fa-whatsapp text-[9px]"></i> Add WA
+                            </button>
+                        </div>
+                        <h2 id="display-admin-name" class="font-esports text-[23px] text-white leading-none tracking-wider truncate m-0 mt-1">ADMIN</h2>
+                    </div>
+
+                    <button type="button" onclick="openEditProfileModal()" title="Edit Profile" aria-label="Edit Profile" class="w-8 h-8 rounded-lg bg-white/20 border border-white/30 text-white flex items-center justify-center shrink-0 scale-btn">
+                        <i class="fa-solid fa-pen text-[11px]"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- COMPACT STATS CARDS -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white border border-borderLight px-3 py-2.5 rounded-xl shadow-sm flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-lilac flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-list-check text-sm text-royalBlue"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[8.5px] text-textMuted font-black uppercase tracking-wider leading-none">Completed</p>
+                        <p class="text-[22px] font-esports text-ink leading-none mt-0.5" id="stats-completed">0</p>
+                    </div>
+                </div>
+                <div class="bg-white border border-borderLight border-b-[3px] border-b-greenPro px-3 py-2.5 rounded-xl shadow-sm flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-money-bill-wave text-sm text-greenPro"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[8.5px] text-textMuted font-black uppercase tracking-wider leading-none">Total Earned</p>
+                        <p class="text-[22px] font-esports text-greenPro leading-none mt-0.5" id="stats-earned">₹0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPACT "NEW TASKS" BAR -->
+            <div class="bg-royalBlue rounded-xl px-3.5 py-2 shadow-sm flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-list text-white text-sm"></i>
+                    <span class="text-[11px] font-black text-white tracking-widest uppercase">NEW TASKS</span>
+                </div>
+                <span id="new-tasks-count" class="bg-white/20 text-white text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+            </div>
+
+            <!-- NEW TASKS LIST -->
+            <div class="space-y-2.5 pb-2" id="new-tasks-container">
+                <div class="bg-white border border-dashed border-gray-300 rounded-2xl p-6 text-center shadow-sm">
+                    <i class="fa-solid fa-clipboard-list text-2xl text-gray-300 mb-1.5"></i>
+                    <p class="text-[10px] text-gray-400 font-black uppercase tracking-widest">No task yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TASKS TAB -->
+        <div id="tab-tasks" class="tab-content hidden space-y-3 min-w-0">
+            <div class="task-rect-wrap">
+                <button type="button" onclick="switchTaskTab('pending')" id="task-tab-pending" class="task-rect-btn active">
+                    <span>Pending</span>
+                    <span>(<span id="count-pending">0</span>)</span>
+                </button>
+                <button type="button" onclick="switchTaskTab('live')" id="task-tab-live" class="task-rect-btn">
+                    <span>Live</span>
+                    <span>(<span id="count-live">0</span>)</span>
+                </button>
+                <button type="button" onclick="switchTaskTab('completed')" id="task-tab-completed" class="task-rect-btn">
+                    <span>Completed</span>
+                    <span>(<span id="count-completed">0</span>)</span>
+                </button>
+            </div>
+
+            <!-- PERMISSION LOCK NOTICE (shown live if perms.tasksHost !== true) -->
+            <div id="tasks-perm-lock" class="hidden bg-white border border-danger/30 rounded-2xl p-6 text-center shadow-sm">
+                <div class="w-12 h-12 mx-auto rounded-full bg-danger/10 flex items-center justify-center mb-3">
+                    <i class="fa-solid fa-lock text-danger text-lg"></i>
+                </div>
+                <h3 class="font-esports text-2xl text-ink tracking-wider leading-none">TASKS LOCKED</h3>
+                <p class="text-[11px] text-textMuted font-bold mt-1.5">Request your Main Admin to enable Tasks &amp; Matches Host permission.</p>
+            </div>
+
+            <div id="task-sec-pending" class="task-sec block space-y-3 pb-3"></div>
+            <div id="task-sec-live" class="task-sec hidden space-y-3 pb-3"></div>
+            <div id="task-sec-completed" class="task-sec hidden space-y-2.5 pb-3"></div>
+        </div>
+
+        <!-- TOOLS TAB (Placeholder in Part 1, replaced in Part 2) -->
+        <div id="tab-tools" class="tab-content hidden space-y-3 min-w-0"></div>
+
+        <!-- WALLET TAB (Placeholder in Part 1, replaced in Part 2) -->
+        <div id="tab-wallet" class="tab-content hidden space-y-3 min-w-0"></div>
+
+    </main>
+
+    <!-- EDIT MINI PROFILE MODAL -->
+    <div id="edit-profile-modal" class="hidden fixed inset-0 z-[550] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white border-t-4 border-royalBlue rounded-2xl w-full max-w-sm relative p-5 shadow-2xl pop-animate">
+            <div class="flex items-center justify-between border-b border-borderLight pb-2.5 mb-3.5">
+                <h3 class="font-esports text-[26px] text-ink leading-none tracking-wider m-0">EDIT PROFILE</h3>
+                <button type="button" onclick="closeEditProfileModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-lilac text-ink flex items-center justify-center scale-btn">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-[10px] text-textMuted font-black uppercase tracking-wider">Host Name</label>
+                        <span class="text-[8px] font-black uppercase bg-lilac text-royalBlue px-2 py-0.5 rounded-full">
+                            <i class="fa-solid fa-lock mr-1"></i>Main Admin Only
+                        </span>
+                    </div>
+                    <input type="text" id="input-host-name" class="auth-input text-xs p-3" placeholder="Set by Main Admin" disabled>
+                </div>
+                <div>
+                    <label class="text-[10px] text-textMuted font-black uppercase mb-1 block tracking-wider">Your Name (2–40 chars)</label>
+                    <input type="text" id="input-admin-name" maxlength="40" class="auth-input text-xs p-3" placeholder="Enter your name">
+                </div>
+                <div>
+                    <label class="text-[10px] text-textMuted font-black uppercase mb-1 block tracking-wider">WhatsApp Link (HTTPS required)</label>
+                    <input type="url" id="input-admin-whatsapp" maxlength="300" class="auth-input text-xs p-3 font-mono" placeholder="https://wa.me/919999999999">
+                    <p class="text-[9px] text-textMuted font-semibold mt-1">Required before joining any task (e.g. wa.me or chat.whatsapp.com).</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5 mt-4">
+                <button type="button" onclick="closeEditProfileModal()" class="flex-1 bg-lilac border border-borderLight text-ink font-black text-[11px] py-3 rounded-xl uppercase tracking-widest scale-btn">Cancel</button>
+                <button type="button" id="btn-save-mini-profile" onclick="saveAdminProfile()" class="flex-1 bg-sunflower text-ink font-black text-[11px] py-3 rounded-xl uppercase tracking-widest shadow-sunflower-glow scale-btn">Save Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UPDATE ROOM MODAL (LIVE TAB) -->
+    <div id="update-room-modal" class="hidden fixed inset-0 z-[560] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white border-t-4 border-royalBlue rounded-2xl w-full max-w-sm relative p-5 shadow-2xl pop-animate">
+            <div class="flex items-center justify-between border-b border-borderLight pb-2.5 mb-3.5">
+                <h3 class="font-esports text-[26px] text-ink leading-none tracking-wider m-0">UPDATE ROOM</h3>
+                <button type="button" onclick="closeUpdateRoomModal()" aria-label="Close" class="w-8 h-8 rounded-full bg-lilac text-ink flex items-center justify-center scale-btn">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-[10px] text-textMuted font-black uppercase mb-1 block tracking-wider">Room ID</label>
+                    <input type="text" id="upd-room-id" maxlength="40" class="auth-input text-xs p-3 font-mono" placeholder="Room ID">
+                </div>
+                <div>
+                    <label class="text-[10px] text-textMuted font-black uppercase mb-1 block tracking-wider">Room Password</label>
+                    <input type="text" id="upd-room-pass" maxlength="40" class="auth-input text-xs p-3 font-mono" placeholder="Room Password">
+                </div>
+                <div>
+                    <label class="text-[10px] text-textMuted font-black uppercase mb-1 block tracking-wider">Live / YouTube Link (Optional, HTTPS)</label>
+                    <input type="url" id="upd-room-live" maxlength="300" class="auth-input text-xs p-3 font-mono" placeholder="https://youtube.com/...">
+                </div>
+            </div>
+            <div class="flex gap-2.5 mt-4">
+                <button type="button" onclick="closeUpdateRoomModal()" class="flex-1 bg-lilac border border-borderLight text-ink font-black text-[11px] py-3 rounded-xl uppercase tracking-widest scale-btn">Cancel</button>
+                <button type="button" id="btn-save-room-update" onclick="confirmUpdateLiveRoom()" class="flex-1 bg-sunflower text-ink font-black text-[11px] py-3 rounded-xl uppercase tracking-widest shadow-sunflower-glow scale-btn">Save Room</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT UPLOAD PLACEHOLDER MODAL -->
+    <div id="result-placeholder-modal" class="hidden fixed inset-0 z-[570] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white border-t-4 border-sunflower rounded-2xl w-full max-w-sm relative p-6 shadow-2xl text-center pop-animate">
+            <div class="w-16 h-16 mx-auto bg-lilac rounded-full flex items-center justify-center mb-3">
+                <i class="fa-solid fa-trophy text-2xl text-royalBlue"></i>
+            </div>
+            <h3 class="font-esports text-[30px] text-ink leading-none tracking-wider mb-1.5">RESULT UPLOAD COMING SOON</h3>
+            <p class="text-[11px] text-textMuted font-bold mb-5">The real result and poster upload tool will be enabled in the next update.</p>
+            <button type="button" onclick="closeResultModal()" class="w-full bg-sunflower text-ink font-black text-xs py-3 rounded-xl uppercase tracking-widest shadow-sunflower-glow scale-btn">Close</button>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION (4 TABS, ORIGINAL STYLE, BRAND COLOURS ONLY, SAFE AREA) -->
+    <nav class="mini-nav" aria-label="Mini Admin Navigation">
+        <div class="mini-nav-inner">
+            <div onclick="switchTab('home')" id="nav-home" class="nav-item active scale-btn">
+                <div class="nav-box">
+                    <i class="fa-solid fa-house nav-icon text-[21px]"></i>
+                    <span class="nav-text hidden text-[9px] font-black uppercase tracking-wide leading-none">Home</span>
+                </div>
+            </div>
+            <div onclick="switchTab('tasks')" id="nav-tasks" class="nav-item scale-btn">
+                <div class="nav-box">
+                    <i class="fa-solid fa-list-check nav-icon text-[21px]"></i>
+                    <span class="nav-text hidden text-[9px] font-black uppercase tracking-wide leading-none">Tasks</span>
+                </div>
+            </div>
+            <div onclick="switchTab('tools')" id="nav-tools" class="nav-item scale-btn">
+                <div class="nav-box">
+                    <i class="fa-solid fa-toolbox nav-icon text-[21px]"></i>
+                    <span class="nav-text hidden text-[9px] font-black uppercase tracking-wide leading-none">Tools</span>
+                </div>
+            </div>
+            <div onclick="switchTab('wallet')" id="nav-wallet" class="nav-item scale-btn">
+                <div class="nav-box">
+                    <i class="fa-solid fa-wallet nav-icon text-[21px]"></i>
+                    <span class="nav-text hidden text-[9px] font-black uppercase tracking-wide leading-none">Wallet</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SHARED GLOBALS, PAY WORKER HELPER & PAGE GUARD -->
+    <script>
+        (function () {
+            'use strict';
+
+            // Paste your deployed Cloudflare Payment Worker URL here (must start with https://)
+            const PAY_WORKER_URL = 'PASTE_PAY_WORKER_URL_HERE';
+
+            const firebaseConfig = {
+                apiKey: 'AIzaSyBF2FID4SXBjvfeIYD5J2yQTsIQ3mSjEfk',
+                authDomain: 'au-esport-016.firebaseapp.com',
+                projectId: 'au-esport-016',
+                storageBucket: 'au-esport-016.firebasestorage.app',
+                messagingSenderId: '211192555070',
+                appId: '1:211192555070:web:d95dcc3a7318c4c9e9536f'
+            };
+
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+
+            window.auth = firebase.auth();
+            window.fs = firebase.firestore();
+
+            window.MiniCtx = {
+                uid: null,
+                email: '',
+                username: '',
+                hostName: '',
+                perms: { liveChat: false, withdraw: false, tasksHost: false },
+                profile: { name: '', whatsappUrl: '' }
+            };
+
+            const unsubs = [];
+            const ctxCallbacks = [];
+            let leaving = false;
+            let guardStarted = false;
+            let booted = false;
+
+            window.miniIsSafeHttpsUrl = function (url) {
+                if (typeof url !== 'string') return false;
+                const trimmed = url.trim();
+                if (!trimmed) return false;
+                try {
+                    const parsed = new URL(trimmed);
+                    return parsed.protocol === 'https:' && parsed.hostname.indexOf('.') !== -1;
+                } catch (_) {
+                    return false;
+                }
+            };
+
+            window.miniToast = function (msg) {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const toast = document.createElement('div');
+                toast.className = 'bg-white px-5 py-2 rounded-full shadow-[0_8px_20px_rgba(11,11,18,0.16)] border border-borderLight flex items-center justify-center toast-animate-bottom z-[1200]';
+                const span = document.createElement('span');
+                span.className = 'text-ink font-black text-[11px] uppercase tracking-widest text-center';
+                span.textContent = String(msg || '').trim();
+                toast.appendChild(span);
+                container.appendChild(toast);
+
+                setTimeout(function () {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(14px)';
+                    toast.style.transition = 'all 0.22s ease';
+                    setTimeout(function () { toast.remove(); }, 240);
+                }, 1800);
+            };
+
+            window.callPayWorker = async function (action, payload) {
+                const isPlaceholder = !PAY_WORKER_URL ||
+                    PAY_WORKER_URL.indexOf('PASTE_') !== -1 ||
+                    !window.miniIsSafeHttpsUrl(PAY_WORKER_URL);
+
+                if (isPlaceholder) {
+                    window.miniToast('COMING SOON');
+                    return { ok: false, placeholder: true };
+                }
+
+                const user = window.auth.currentUser;
+                if (!user) throw new Error('NOT_SIGNED_IN');
+                const idToken = await user.getIdToken();
+
+                const res = await fetch(PAY_WORKER_URL.trim(), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer ' + idToken
+                    },
+                    body: JSON.stringify({ action: action, payload: payload || {} })
+                });
+
+                let json = null;
+                try { json = await res.json(); } catch (_) {}
+                if (!res.ok) {
+                    throw new Error((json && json.error) || 'WORKER_ERROR');
+                }
+                return json || { ok: true };
+            };
+
+            window.miniAddUnsub = function (fn) {
+                if (typeof fn === 'function' && unsubs.indexOf(fn) === -1) {
+                    unsubs.push(fn);
+                }
+            };
+
+            function runCleanup() {
+                while (unsubs.length) {
+                    const fn = unsubs.pop();
+                    try { fn(); } catch (_) {}
+                }
+            }
+
+            window.addEventListener('beforeunload', runCleanup);
+            window.addEventListener('pagehide', runCleanup);
+
+            window.miniOnCtxChange = function (cb) {
+                if (typeof cb !== 'function') return function () {};
+                if (ctxCallbacks.indexOf(cb) === -1) {
+                    ctxCallbacks.push(cb);
+                }
+                if (window.MiniCtx.uid) {
+                    try { cb(window.MiniCtx); } catch (e) { console.error('MiniCtx callback error:', e); }
+                }
+                return function () {
+                    const idx = ctxCallbacks.indexOf(cb);
+                    if (idx !== -1) ctxCallbacks.splice(idx, 1);
+                };
+            };
+
+            window.miniNotifyCtxChange = function () {
+                ctxCallbacks.slice().forEach(function (cb) {
+                    try { cb(window.MiniCtx); } catch (e) { console.error('MiniCtx callback error:', e); }
+                });
+            };
+
+            function redirectTo(url) {
+                if (leaving) return;
+                leaving = true;
+                runCleanup();
+                window.location.replace(url);
+            }
+
+            function showGuardError(msg, canRetry) {
+                const ring = document.getElementById('mini-auth-ring');
+                const msgEl = document.getElementById('mini-auth-msg');
+                const retry = document.getElementById('mini-auth-retry');
+                if (ring) ring.classList.add('hidden');
+                if (msgEl) msgEl.textContent = msg;
+                if (retry && canRetry) retry.classList.remove('hidden');
+            }
+
+            function applyAdminDoc(uid, data) {
+                const p = (data && data.permissions) || {};
+                window.MiniCtx.uid = uid;
+                window.MiniCtx.email = String(data.email || '').trim();
+                window.MiniCtx.username = String(data.username || '').trim().toLowerCase();
+                window.MiniCtx.hostName = String(data.hostName || '').trim();
+                window.MiniCtx.perms = {
+                    liveChat: p.liveChat === true,
+                    withdraw: p.withdraw === true,
+                    tasksHost: p.tasksHost === true
+                };
+            }
+
+            function bootModules() {
+                if (booted) return;
+                booted = true;
+                const loader = document.getElementById('mini-auth-loader');
+                if (loader) loader.style.display = 'none';
+
+                if (window.MiniHome && typeof window.MiniHome.init === 'function') window.MiniHome.init();
+                if (window.MiniTasks && typeof window.MiniTasks.init === 'function') window.MiniTasks.init();
+                if (window.MiniTools && typeof window.MiniTools.init === 'function') window.MiniTools.init();
+                if (window.MiniWallet && typeof window.MiniWallet.init === 'function') window.MiniWallet.init();
+                if (typeof window.switchTab === 'function') window.switchTab('home');
+            }
+
+            function attachAdminLiveListener(uid) {
+                const unsubAdmin = window.fs.collection('admins').doc(uid).onSnapshot(function (snap) {
+                    const data = snap.exists ? (snap.data() || {}) : null;
+                    if (!data || data.role !== 'mini') {
+                        redirectTo('profile.html');
+                        return;
+                    }
+                    applyAdminDoc(uid, data);
+                    window.miniNotifyCtxChange();
+                }, function (err) {
+                    console.error('admins listener error:', err && err.code, err && err.message);
+                    if (err && err.code === 'permission-denied') {
+                        redirectTo('profile.html');
+                    }
+                });
+                window.miniAddUnsub(unsubAdmin);
+            }
+
+            async function verifyGuard(user) {
+                if (!user || !user.uid) {
+                    redirectTo('login.html');
+                    return;
+                }
+                if (guardStarted) return;
+                guardStarted = true;
+
+                try {
+                    const snap = await window.fs.collection('admins').doc(user.uid).get();
+                    const data = snap.exists ? (snap.data() || {}) : null;
+                    if (!data || data.role !== 'mini') {
+                        redirectTo('profile.html');
+                        return;
+                    }
+
+                    // Instant-paint profile cache (scoped per uid; never stores role or permissions)
+                    try {
+                        const rawCache = localStorage.getItem('mini_profile_cache_' + user.uid);
+                        if (rawCache) {
+                            const c = JSON.parse(rawCache);
+                            window.MiniCtx.profile = {
+                                name: typeof c.name === 'string' ? c.name.trim() : '',
+                                whatsappUrl: window.miniIsSafeHttpsUrl(c.whatsappUrl) ? c.whatsappUrl.trim() : ''
+                            };
+                        }
+                    } catch (_) {}
+
+                    applyAdminDoc(user.uid, data);
+                    attachAdminLiveListener(user.uid);
+                    bootModules();
+                    window.miniNotifyCtxChange();
+                } catch (err) {
+                    console.error('Mini admin guard error:', err);
+                    if (err && err.code === 'permission-denied') {
+                        redirectTo('profile.html');
+                    } else {
+                        guardStarted = false;
+                        showGuardError('Connection error. Please retry.', true);
+                    }
+                }
+            }
+
+            window.auth.onAuthStateChanged(function (user) {
+                if (!user) {
+                    redirectTo('login.html');
+                    return;
+                }
+                verifyGuard(user);
+            });
+        })();
+    </script>
+
+    <!-- REQUIRED SCRIPT ORDER -->
+    <script src="Mini_home.js"></script>
+    <script src="Mini_task.js"></script>
+    <script src="Mini_tools.js"></script>
+    <script src="Mini_wallet.js"></script>
+</body>
+</html>
