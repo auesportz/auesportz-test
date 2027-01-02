@@ -35,13 +35,6 @@
         try { return new URL(url.trim()).protocol === 'https:'; } catch (_) { return false; }
     }
 
-    function isUploadUrlReady(url) {
-        return typeof url === 'string' &&
-            url.trim() !== '' &&
-            url.indexOf('PASTE_WORKER_URL_HERE') === -1 &&
-            isHttps(url);
-    }
-
     function copyText(text) {
         if (typeof window.aeroCopyText === 'function') {
             window.aeroCopyText(text, 'COPIED');
@@ -457,13 +450,24 @@
         const counterRef = fs.collection('counters').doc('support_tickets');
         const stateRef = fs.collection('support_state').doc(identity.uid);
 
+        // Username (shown to the Main Admin in the chat list). Works on pages without auProfileState too.
+        const USERNAME_RE = /^[a-z0-9_]{3,15}$/;
+        let username = String(identity.username || (window.auProfileState && window.auProfileState.username) || '').trim().toLowerCase();
+        if (!USERNAME_RE.test(username)) {
+            try {
+                const us = await fs.collection('users').doc(identity.uid).get();
+                username = String((us.data() || {}).username || '').trim().toLowerCase();
+            } catch (_) { username = ''; }
+        }
+        if (!USERNAME_RE.test(username)) username = '';
+
         const newTicketNo = await fs.runTransaction(async function (tx) {
             const counterSnap = await tx.get(counterRef);
             if (!counterSnap.exists || typeof counterSnap.data().next !== 'number') {
                 throw new Error('COUNTER_NOT_INITIALIZED');
             }
             const nextVal = counterSnap.data().next + 1;
-            const ticketNo = 'STP' + String(nextVal);
+            const ticketNo = 'STN' + String(nextVal);
             const chatRef = fs.collection('support_chats').doc(ticketNo);
 
             tx.update(counterRef, { next: nextVal });
@@ -471,6 +475,7 @@
                 uid: identity.uid,
                 email: identity.email,
                 userName: identity.userName,
+                username: username,
                 ticketNo: ticketNo,
                 createdAt: firebase.firestore.FieldValue.serverTimestamp(),
                 lastTime: firebase.firestore.FieldValue.serverTimestamp(),
@@ -573,7 +578,8 @@
         if (!file) return;
         input.value = '';
 
-        if (!isUploadUrlReady(window.AU_UPLOAD_URL)) {
+        if (typeof window.auUploadCompressedImage !== 'function' ||
+            (typeof window.auIsUploadReady === 'function' && !window.auIsUploadReady())) {
             showToast('UPLOAD NOT READY');
             return;
         }
@@ -583,30 +589,7 @@
         const tempBubble = appendUploadingImageBubble();
 
         try {
-            let uploadedUrl = '';
-            if (typeof window.auUploadCompressedImage === 'function') {
-                uploadedUrl = await window.auUploadCompressedImage(file, 800, 0.78);
-            } else {
-                const uploadUrl = window.AU_UPLOAD_URL;
-                if (!isUploadUrlReady(uploadUrl)) throw new Error('UPLOAD_NOT_READY');
-                const auth = getAuth();
-                const user = auth && auth.currentUser;
-                if (!user) throw new Error('NOT_SIGNED_IN');
-                const token = await user.getIdToken();
-                const fd = new FormData();
-                fd.append('image', file);
-                const res = await fetch(uploadUrl.trim(), {
-                    method: 'POST',
-                    headers: { Authorization: 'Bearer ' + token },
-                    body: fd
-                });
-                const json = await res.json();
-                if (!res.ok || !isHttps(json.url)) {
-                    throw new Error((json && json.error) || 'UPLOAD_FAILED');
-                }
-                uploadedUrl = json.url.trim();
-            }
-
+            const uploadedUrl = await window.auUploadCompressedImage(file, 800, 0.78);
             if (tempBubble) tempBubble.remove();
             await pushUserMessage('', uploadedUrl);
         } catch (err) {
