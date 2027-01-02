@@ -260,8 +260,9 @@ window.LG = {
    saves these fields in app_settings/app_config:  share_link, share_message
    In the message use {CODE} for the user's referral code and {LINK} for the link. */
 window.SHARE = {
-    link: 'https://auesportz.site/',
-    message: 'Free Fire ka har mode, ek hi jagah! 🎮\n\nBattle Ground ho ya Clash Squad, Lone Wolf ho ya Esports Practice Scrims Matches, AU Esportz pe sab ke tournaments milenge. Jo mode pasand, wahi khelo aur reward jeet ke dikhao 🏆\n\nSign up karte waqt mera code daalo aur extra bonus pao 🎁\n\nAb har match ek mauka hai.\nDownload Now: {LINK}\nReferral Code : {CODE}'
+    link: 'https://auesportz.site',
+    reward: 5,
+    message: 'Free Fire ka har mode, ek hi jagah! 🎮\n\nBattle Ground ho ya Clash Squad, Lone Wolf ho ya Esports Practice Scrims, AU Esportz pe sab milenge.\nJo mode pasand, wahi khelo aur jeeto exclusive rewards! 🏆\n\nSign up karte waqt mera referral code use karo aur pao extra bonus 🎁\nJab tum apna pehla paid match khelo ge, tab dono ko ₹{REWARD}-₹{REWARD} milenge.\n\nAb har match ek mauka hai! 🔥\n\nDownload Now: {LINK}\nReferral Code: {CODE}'
 };
 
 // Fetch T&C and Privacy dynamically from Admin Panel via Cloud Firestore
@@ -272,6 +273,7 @@ async function fetchAppConfig() {
             const data = snap.data();
             if (typeof data.share_link === 'string' && /^https?:\/\//.test(data.share_link)) window.SHARE.link = data.share_link;
             if (typeof data.share_message === 'string' && data.share_message.trim()) window.SHARE.message = data.share_message;
+            if (typeof data.referral_reward === 'number' && data.referral_reward >= 0) window.SHARE.reward = data.referral_reward;
             if (data.app_name) {
                 document.getElementById('welcome-app-name').innerText = `Welcome to ${data.app_name}`;
             }
@@ -432,7 +434,10 @@ document.getElementById('cpy-i').innerHTML = ICO_COPY;
 document.getElementById('shr-i').innerHTML = ICO_SHARE;
 
 window.buildShareText = function(code) {
-    return String(window.SHARE.message).split('{CODE}').join(code).split('{LINK}').join(window.SHARE.link);
+    return String(window.SHARE.message)
+        .split('{CODE}').join(code)
+        .split('{LINK}').join(window.SHARE.link)
+        .split('{REWARD}').join(String(window.SHARE.reward));
 };
 
 function copyToClipboard(text) {
@@ -548,6 +553,17 @@ document.getElementById('reg').onclick = async function(){
                 createdAt: TS()
             });
             tx.set(walletRef, { deposit: 0, winning: 0, createdAt: TS() });
+            // Referral record (shown in the referrer's wallet list; the reward itself is paid later by the server)
+            if (referrerUid) {
+                tx.set(db.collection("referrals").doc(uid), {
+                    referrerUid: referrerUid,
+                    referredUid: uid,
+                    referredUsername: u,
+                    status: "pending",
+                    reward: 0,
+                    createdAt: TS()
+                });
+            }
         });
 
         // Local copy for the app pages
