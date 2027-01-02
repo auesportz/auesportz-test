@@ -108,6 +108,14 @@
         noteBox.appendChild(noteP);
         box.appendChild(noteBox);
 
+        // Ticket number (AWN...) shown after a successful request
+        const ticketBox = el('div', 'bg-lilac border border-borderLight p-3 rounded-xl mb-5 flex items-center justify-between gap-2');
+        ticketBox.appendChild(el('span', 'text-[10px] text-textMuted font-black uppercase tracking-wider', 'Ticket No'));
+        const ticketVal = el('span', 'text-xs font-black font-mono text-ink bg-white border border-borderLight px-2 py-1 rounded-lg', '---');
+        ticketVal.id = 'mini-withdraw-ticket-no';
+        ticketBox.appendChild(ticketVal);
+        box.appendChild(ticketBox);
+
         const closeBtn = el('button', 'w-full bg-lilac text-ink border border-borderLight font-black text-xs py-3 rounded-xl uppercase tracking-widest scale-btn', 'Close');
         closeBtn.type = 'button';
         closeBtn.addEventListener('click', window.closeMiniSuccessPopup);
@@ -350,6 +358,7 @@
 
             const card = el('div', 'bg-white border border-borderLight p-3.5 rounded-2xl shadow-sm flex items-center justify-between gap-3 min-w-0');
             const left = el('div', 'min-w-0 flex-1');
+            if (w.ticketNo) left.appendChild(el('p', 'text-[10px] font-black text-royalBlue font-mono tracking-wider mb-0.5', w.ticketNo));
             left.appendChild(el('p', 'text-xs font-black text-ink font-mono break-all truncate', w.upi || ''));
             left.appendChild(el('p', 'text-[10px] text-textMuted font-bold mt-0.5', formatDate(w.createdAt)));
 
@@ -439,32 +448,47 @@
         }
 
         try {
-            const batch = window.fs.batch();
-            const payoutRef = window.fs.collection('admin_payouts').doc();
+            // One atomic transaction: next AWN ticket number + payout request + 12h cooldown marker
+            const counterRef = window.fs.collection('counters').doc('admin_payout_tickets');
             const stateRef = window.fs.collection('admin_payout_state').doc(uid);
+            let ticketNo = '';
 
-            batch.set(payoutRef, {
-                uid: uid,
-                hostName: hostName,
-                username: username,
-                upi: upi,
-                amount: amt,
-                status: 'pending',
-                createdAt: FV().serverTimestamp()
+            await window.fs.runTransaction(async function (tx) {
+                const cSnap = await tx.get(counterRef);
+                if (!cSnap.exists) throw new Error('COUNTER_MISSING');
+                const cur = Number((cSnap.data() || {}).next);
+                if (!Number.isInteger(cur) || cur < 0) throw new Error('COUNTER_MISSING');
+                const nextNo = cur + 1;
+                ticketNo = 'AWN' + nextNo;
+                const payoutRef = window.fs.collection('admin_payouts').doc(ticketNo);
+
+                tx.update(counterRef, { next: nextNo });
+                tx.set(payoutRef, {
+                    ticketNo: ticketNo,
+                    uid: uid,
+                    hostName: hostName,
+                    username: username,
+                    upi: upi,
+                    amount: amt,
+                    status: 'pending',
+                    createdAt: FV().serverTimestamp()
+                });
+                tx.set(stateRef, {
+                    lastRequestAt: FV().serverTimestamp()
+                });
             });
-
-            batch.set(stateRef, {
-                lastRequestAt: FV().serverTimestamp()
-            });
-
-            await batch.commit();
 
             upiInput.value = '';
             amtInput.value = '';
-            ensureSuccessPopup().classList.remove('hidden');
+            const popEl = ensureSuccessPopup();
+            const tEl = document.getElementById('mini-withdraw-ticket-no');
+            if (tEl) tEl.textContent = ticketNo;
+            popEl.classList.remove('hidden');
         } catch (err) {
             console.error('Mini payout submit error:', err && err.code, err && err.message);
-            if (err && err.code === 'permission-denied') {
+            if (err && err.message === 'COUNTER_MISSING') {
+                window.miniToast('SETUP PENDING. TELL MAIN ADMIN');
+            } else if (err && err.code === 'permission-denied') {
                 window.miniToast('WAIT 12H OR CHECK DETAILS');
             } else {
                 window.miniToast('REQUEST FAILED');
