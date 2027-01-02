@@ -51,7 +51,6 @@
         :root {
             --wd-green-main: #16A34A;
             --wd-green-dark: #15803D;
-            --wd-green-border: #BBF7D0;
         }
 
         html, body {
@@ -198,6 +197,17 @@
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
         }
+        #tab-btn-upi,
+        #tab-btn-redeem {
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #tab-btn-upi:focus,
+        #tab-btn-upi:focus-visible,
+        #tab-btn-redeem:focus,
+        #tab-btn-redeem:focus-visible {
+            outline: none;
+        }
         .wd-tab-active-grad {
             background: linear-gradient(135deg, var(--wd-green-main) 0%, var(--wd-green-dark) 100%);
             color: #ffffff;
@@ -207,10 +217,23 @@
             -webkit-backdrop-filter: blur(10px);
         }
         .wd-tab-inactive-style {
-            background: #ffffff;
+            background: transparent;
             color: var(--wd-green-dark);
-            border: 1px solid var(--wd-green-border);
+            border: 0;
             box-shadow: none;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        .wd-tab-inactive-style:hover,
+        .wd-tab-inactive-style:focus,
+        .wd-tab-inactive-style:focus-visible,
+        .wd-tab-inactive-style:active {
+            background: transparent;
+            border: 0;
+            box-shadow: none;
+            outline: none;
         }
         .btn-withdraw-now-grad {
             background: linear-gradient(135deg, var(--wd-green-main) 0%, var(--wd-green-dark) 100%);
