@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AU Esportz - Wallet</title>
+
+    <!-- Firebase Compat SDK 10.8.0 (App, Auth, Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        royalBlue: '#0055FF',
+                        sunflower: '#FFC93C',
+                        lilac: '#F1EEFF',
+                        ink: '#0B0B12',
+                        bgMain: '#F1EEFF',
+                        bgCard: '#FFFFFF',
+                        textDark: '#0B0B12',
+                        textMuted: '#6B7280',
+                        borderLight: '#E5E7EB',
+                        danger: '#FA1E1E',
+                        greenPro: '#22C55E'
+                    },
+                    fontFamily: {
+                        esports: ['Teko', 'sans-serif'],
+                        body: ['Inter', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'raised': '0 8px 24px rgba(11, 11, 18, 0.08)',
+                        'icon-box': '0 4px 10px rgba(0, 85, 255, 0.10)',
+                        'colored-glow': '0 8px 16px rgba(0, 85, 255, 0.16)',
+                        'sunflower-glow': '0 8px 20px rgba(255, 201, 60, 0.45)',
+                        'header-blue': '0 8px 20px rgba(0, 85, 255, 0.20)'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        :root {
+            --wd-green-main: #16A34A;
+            --wd-green-dark: #15803D;
+            --wd-green-border: #BBF7D0;
+        }
+
+        html, body {
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: #F1EEFF;
+            color: #0B0B12;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+        }
+        .font-esports { font-family: 'Teko', sans-serif; text-transform: uppercase; }
+        .font-esports.normal-case { text-transform: none; }
+        ::-webkit-scrollbar { display: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; display: block; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .slide-right { animation: slideRight 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .pop-animate { animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .toast-animate-bottom { animation: slideUpToast 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUpToast { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .auth-input {
+            background: #F1EEFF;
+            border: 1.5px solid #E5E7EB;
+            color: #0B0B12;
+            padding: 14px 18px;
+            border-radius: 16px;
+            width: 100%;
+            transition: all 0.2s ease;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.3px;
+            outline: none;
+        }
+        .auth-input:focus {
+            border-color: #0055FF;
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(0, 85, 255, 0.12);
+        }
+
+        .btn-primary-yellow {
+            background-color: #FFC93C;
+            color: #0B0B12;
+            box-shadow: 0 8px 20px rgba(255, 201, 60, 0.45);
+        }
+        .btn-primary-yellow:disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .scale-btn { transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .scale-btn:active { transform: scale(0.95); }
+        .scale-btn:disabled { opacity: 0.6; pointer-events: none; }
+
+        /* Reusable Admin-style Bottom Navigation */
+        .au-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 50;
+            background-color: #FFFFFF;
+            border-top: 1px solid #E5E7EB;
+            box-shadow: 0 -4px 16px rgba(11, 11, 18, 0.06);
+            height: calc(4rem + env(safe-area-inset-bottom));
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .au-nav-inner {
+            max-width: 28rem;
+            margin: 0 auto;
+            height: 4rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 0.5rem;
+        }
+        .au-nav-item {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            color: #6B7280;
+            cursor: pointer;
+            user-select: none;
+        }
+        .au-nav-item i {
+            font-size: 22px;
+            line-height: 1;
+        }
+        .au-nav-label {
+            display: none;
+            font-size: 9px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            line-height: 1;
+        }
+        .au-nav-item.active {
+            color: #0055FF;
+        }
+        .au-nav-item.active .au-nav-label {
+            display: block;
+        }
+
+        .au-page-scroll {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+
+        .chat-admin-bubble {
+            background: #FFFFFF;
+            color: #0B0B12;
+            border: 1px solid #E5E7EB;
+            box-shadow: 0 4px 10px rgba(11, 11, 18, 0.05);
+        }
+        .chat-admin-bubble .time-text { color: #6B7280; }
+
+        /* Add Money & Withdraw Screen Styles */
+        .btn-pay-now-grad {
+            background: linear-gradient(135deg, #0055FF 0%, #1769F5 55%, #0040CC 100%);
+            box-shadow: 0 10px 22px rgba(0, 85, 255, 0.32);
+        }
+        .btn-pay-now-grad:disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .banner-secure-blue-glass {
+            background: linear-gradient(135deg, #0055FF 0%, #1769F5 52%, #0040CC 100%);
+            border: 1px solid rgba(255, 255, 255, 0.42);
+            box-shadow: 0 8px 20px rgba(0, 64, 204, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .wd-winning-card-grad {
+            background: linear-gradient(135deg, var(--wd-green-main) 0%, var(--wd-green-dark) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .wd-tab-active-grad {
+            background: linear-gradient(135deg, var(--wd-green-main) 0%, var(--wd-green-dark) 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .wd-tab-inactive-style {
+            background: #ffffff;
+            color: var(--wd-green-dark);
+            border: 1px solid var(--wd-green-border);
+            box-shadow: none;
+        }
+        .btn-withdraw-now-grad {
+            background: linear-gradient(135deg, var(--wd-green-main) 0%, var(--wd-green-dark) 100%);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+        }
+        .btn-withdraw-now-grad:disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .banner-withdraw-secure-grad {
+            background: linear-gradient(135deg, var(--wd-green-dark) 0%, var(--wd-green-main) 100%);
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.35);
+        }
+        .wd-amount-chip-accent {
+            background: #F1EEFF;
+            border-color: #E5E7EB;
+            color: #0B0B12;
+        }
+        .wd-amount-chip-accent:hover {
+            border-color: var(--wd-green-main);
+            color: #0B0B12;
+        }
+        .wd-accent-bar { background-color: var(--wd-green-main); }
+        .wd-coin-badge { background-color: var(--wd-green-main); }
+        .wallet-bottom-note-blue-glass {
+            background: linear-gradient(135deg, #0055FF 0%, #1769F5 52%, #0040CC 100%);
+            border: 1px solid rgba(255, 255, 255, 0.42);
+            box-shadow: 0 10px 24px rgba(0, 64, 204, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] relative flex flex-col bg-lilac text-ink">
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 w-auto max-w-[90%] z-[9999] pointer-events-none flex flex-col gap-2 items-center"></div>
+
+    <!-- MAIN WALLET SCREEN -->
+    <div id="screen-wallet-main" class="flex flex-col h-full w-full">
+
+        <!-- BLUE HEADER (same style as profile.html) -->
+        <header class="w-full h-16 z-40 bg-royalBlue shadow-header-blue shrink-0">
+            <div class="max-w-md mx-auto h-full px-5 flex items-center justify-between">
+                <h1 class="font-esports text-[28px] font-bold text-white uppercase tracking-wider leading-none m-0">MY WALLET</h1>
+                <button type="button" onclick="aeroOpenSupportModal()" aria-label="Customer Support" class="bg-white w-9 h-9 rounded-full flex items-center justify-center shadow-icon-box cursor-pointer scale-btn shrink-0">
+                    <i class="fa-solid fa-headset text-royalBlue text-[16px]"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN WALLET CONTENT -->
+        <div class="flex-1 overflow-y-auto px-4 pt-5 max-w-md mx-auto w-full custom-scrollbar au-page-scroll">
+
+            <!-- TOTAL BALANCE CARD -->
+            <div class="bg-royalBlue rounded-3xl p-6 shadow-header-blue relative overflow-hidden flex justify-between items-center mb-6">
+                <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white opacity-10 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 -mb-4 -ml-4 w-16 h-16 bg-white opacity-10 rounded-full blur-lg pointer-events-none"></div>
+
+                <div class="relative z-10 min-w-0">
+                    <p class="text-[10px] text-white/80 font-black uppercase tracking-widest mb-1">Total Balance</p>
+                    <h2 class="font-esports text-6xl text-white m-0 leading-none tracking-wide drop-shadow-md" id="wallet-main-balance">₹ 0</h2>
+                </div>
+                <div class="relative z-10 flex flex-col items-end gap-3 shrink-0">
+                    <i class="fa-solid fa-wallet text-5xl text-white drop-shadow-md mb-1"></i>
+                    <button type="button" onclick="openTransactionsScreen()" class="bg-white text-royalBlue text-[10px] font-black px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-icon-box scale-btn">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Transactions <i class="fa-solid fa-chevron-right text-[8px]"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ACTION CARDS -->
+            <div class="space-y-3 mb-6">
+                <div class="bg-white border border-white rounded-2xl p-4 shadow-raised flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="bg-lilac w-12 h-12 rounded-xl flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-hand-holding-dollar text-royalBlue text-xl"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider mb-0.5">Deposited</p>
+                            <p class="text-2xl font-esports text-ink leading-none m-0" id="bal-deposited">₹ 0</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openAddMoneyModal()" class="btn-primary-yellow font-black text-[10px] px-4 py-2.5 rounded-xl uppercase scale-btn flex items-center tracking-wide shrink-0">
+                        <i class="fa-solid fa-plus mr-1.5"></i> ADD
+                    </button>
+                </div>
+
+                <div class="bg-white border border-white rounded-2xl p-4 shadow-raised flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="bg-lilac w-12 h-12 rounded-xl flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-trophy text-greenPro text-xl"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider mb-0.5">Winning</p>
+                            <p class="text-2xl font-esports text-ink leading-none m-0" id="bal-winning">₹ 0</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openWithdrawScreen()" class="bg-white border border-borderLight text-ink font-black text-[10px] px-3 py-2.5 rounded-xl uppercase shadow-sm scale-btn tracking-wide flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-plus text-[9px] text-royalBlue"></i> WITHDRAW
+                    </button>
+                </div>
+
+                <div onclick="openPayoutsScreen()" class="bg-white border border-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer scale-btn">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="bg-lilac w-12 h-12 rounded-xl flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-money-bill-wave text-greenPro text-xl"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider mb-0.5">Payouts (Total)</p>
+                            <p class="text-xl font-esports text-ink leading-none m-0" id="bal-payouts">₹ 0</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm shrink-0"></i>
+                </div>
+
+                <div onclick="openReferralScreen()" class="bg-white border border-white rounded-2xl p-4 shadow-raised flex items-center justify-between cursor-pointer scale-btn">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="bg-lilac w-12 h-12 rounded-xl flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-user-plus text-amber-500 text-xl"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider mb-0.5">My Referral</p>
+                            <p class="text-[10px] font-bold text-ink mt-0.5">Invite &amp; Earn <span class="text-greenPro font-black wallet-ref-reward-amount">₹5</span></p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-ink text-sm shrink-0"></i>
+                </div>
+            </div>
+
+            <div class="wallet-bottom-note-blue-glass rounded-3xl p-4 mt-2 flex items-center gap-4 text-white relative overflow-hidden">
+                <div class="absolute top-0 right-0 -mt-4 -mr-4 w-20 h-20 bg-white opacity-15 rounded-full blur-lg pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 -mb-4 -ml-4 w-16 h-16 bg-white opacity-15 rounded-full blur-md pointer-events-none"></div>
+                <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0 border border-white/40 relative z-10 shadow-inner">
+                    <i class="fa-solid fa-bolt text-sunflower text-lg"></i>
+                </div>
+                <div class="flex-1 relative z-10">
+                    <p class="text-[10px] text-white/85 font-bold uppercase mb-0.5 tracking-wide">Only winnings can be redeemed.</p>
+                    <p class="text-xs text-white font-extrabold leading-tight">Fast Withdrawals, Processed Within 3 to 12 Hours!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- REUSABLE ADMIN-STYLE BOTTOM NAVIGATION (Wallet active) -->
+        <nav class="au-nav" aria-label="Primary Navigation">
+            <div class="au-nav-inner">
+                <div onclick="delayedNav('home.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="au-nav-label">Home</span>
+                </div>
+                <div onclick="delayedNav('matches.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span class="au-nav-label">Matches</span>
+                </div>
+                <div onclick="delayedNav('rank.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span class="au-nav-label">Rank</span>
+                </div>
+                <div class="au-nav-item active scale-btn">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span class="au-nav-label">Wallet</span>
+                </div>
+                <div onclick="delayedNav('profile.html')" class="au-nav-item scale-btn">
+                    <i class="fa-solid fa-user"></i>
+                    <span class="au-nav-label">Profile</span>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <!-- PAYOUT HISTORY SCREEN -->
+    <div id="screen-payouts" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button type="button" onclick="closePayoutsScreen()" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">PAYOUT HISTORY</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 max-w-md mx-auto w-full custom-scrollbar" id="payouts-history-container" style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));"></div>
+    </div>
+
+    <!-- TRANSACTIONS SCREEN -->
+    <div id="screen-transactions" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button type="button" onclick="closeTransactionsScreen()" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">TRANSACTIONS</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 max-w-md mx-auto w-full custom-scrollbar" id="history-container" style="padding-bottom: calc(2rem + env(safe-area-inset-bottom));"></div>
+    </div>
+
+    <!-- MY REFERRAL & PROMO CODE SCREEN -->
+    <div id="screen-referral" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm">
+            <button type="button" onclick="closeReferralScreen()" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">REFER &amp; EARN</h1>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 max-w-md mx-auto w-full custom-scrollbar" style="padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));">
+
+            <div class="bg-white border border-white rounded-3xl p-6 shadow-raised text-center relative overflow-hidden">
+                <div class="w-20 h-20 mx-auto bg-lilac rounded-2xl flex items-center justify-center mb-4 border border-borderLight">
+                    <i class="fa-solid fa-gift text-5xl text-royalBlue"></i>
+                </div>
+                <h2 class="font-esports text-4xl font-bold text-ink leading-none">INVITE FRIENDS</h2>
+                <p class="text-xs text-textMuted font-bold mt-1.5 mb-6" id="referral-live-description">Both you and your friend get <span class="text-greenPro font-black wallet-ref-reward-amount">₹5</span> each when your friend plays their first paid match!</p>
+
+                <div class="bg-lilac border border-borderLight p-3.5 rounded-2xl flex justify-between items-center gap-2">
+                    <div class="text-left min-w-0 flex-1">
+                        <p class="text-[9px] text-textMuted uppercase font-black tracking-wider mb-0.5">Your Referral Code</p>
+                        <p class="text-ink font-mono font-black text-lg tracking-wider lowercase truncate" id="refer-code-text">...</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="copyReferCode()" class="btn-primary-yellow font-black text-xs px-4 py-2.5 rounded-xl uppercase tracking-wide scale-btn">COPY</button>
+                        <button type="button" id="btn-share-refer" onclick="shareReferCode()" aria-label="Share referral code" title="Share with friends" class="w-10 h-10 rounded-full bg-royalBlue text-white flex items-center justify-center shadow-colored-glow scale-btn shrink-0">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="18" cy="5" r="3"/>
+                                <circle cx="6" cy="12" r="3"/>
+                                <circle cx="18" cy="19" r="3"/>
+                                <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMO CODE -->
+            <div class="bg-white border border-white p-5 rounded-3xl mt-5 shadow-raised">
+                <p class="text-[10px] text-textMuted uppercase font-black tracking-wider mb-3"><i class="fa-solid fa-tag text-greenPro mr-1"></i> Have a Promo Code?</p>
+                <div class="flex gap-2">
+                    <input type="text" id="promo-code-input" maxlength="20" autocapitalize="characters" spellcheck="false" class="flex-1 auth-input text-sm uppercase px-4 py-3 font-mono" placeholder="ENTER PROMO CODE">
+                    <button type="button" id="btn-redeem-promo" onclick="redeemPromoCode()" class="btn-primary-yellow font-black text-xs px-5 py-3 rounded-xl uppercase tracking-wide scale-btn flex items-center justify-center shrink-0">REDEEM</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mt-5 mb-5">
+                <div class="bg-white border border-white p-5 rounded-2xl text-center shadow-raised">
+                    <div class="bg-lilac w-10 h-10 mx-auto rounded-xl flex items-center justify-center mb-3 border border-borderLight">
+                        <i class="fa-solid fa-user-plus text-royalBlue text-xl"></i>
+                    </div>
+                    <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider">Total Referred</p>
+                    <p class="text-3xl font-esports font-bold text-ink mt-1 leading-none" id="ref-count">0</p>
+                </div>
+                <div class="bg-white border border-white p-5 rounded-2xl text-center shadow-raised">
+                    <div class="bg-lilac w-10 h-10 mx-auto rounded-xl flex items-center justify-center mb-3 border border-borderLight">
+                        <i class="fa-solid fa-coins text-sunflower text-xl"></i>
+                    </div>
+                    <p class="text-[10px] text-textMuted font-bold uppercase tracking-wider">Total Earned</p>
+                    <p class="text-3xl font-esports font-bold text-greenPro mt-1 leading-none">₹<span id="ref-earned">0</span></p>
+                </div>
+            </div>
+
+            <h3 class="font-esports text-2xl font-bold text-royalBlue mb-3 uppercase tracking-wide">YOUR REFERRALS</h3>
+            <div id="referral-list-container" class="space-y-3 pb-4"></div>
+        </div>
+    </div>
+
+    <!-- WITHDRAWAL SCREEN -->
+    <div id="screen-withdraw" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm z-10">
+            <button type="button" onclick="closeWithdrawScreen()" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">WITHDRAW FUNDS</h1>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-5 relative max-w-md mx-auto w-full custom-scrollbar" style="padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));">
+
+            <div class="wd-winning-card-grad rounded-3xl p-6 flex justify-between items-center relative overflow-hidden">
+                <div class="absolute top-0 right-0 -mt-5 -mr-5 w-24 h-24 bg-white opacity-15 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 -mb-5 -ml-5 w-20 h-20 bg-white opacity-15 rounded-full blur-lg pointer-events-none"></div>
+                <div class="relative z-10">
+                    <p class="text-[10px] text-white/90 font-bold uppercase mb-1 tracking-wider">Winning Balance</p>
+                    <h2 class="font-esports text-[44px] text-white m-0 leading-none tracking-wide drop-shadow-sm" id="withdraw-available-bal">₹ 0</h2>
+                </div>
+                <div class="relative z-10 wd-coin-badge w-14 h-14 rounded-full flex items-center justify-center shadow-md border border-white/40 shrink-0">
+                    <i class="fa-solid fa-coins text-2xl text-white"></i>
+                </div>
+            </div>
+
+            <!-- TABS -->
+            <div class="flex bg-white border border-borderLight rounded-2xl p-1 gap-1.5 shadow-sm">
+                <button type="button" id="tab-btn-upi" onclick="switchWithdrawTab('upi')" class="flex-1 py-3 text-xs font-bold uppercase rounded-xl transition wd-tab-active-grad scale-btn">UPI Transfer</button>
+                <button type="button" id="tab-btn-redeem" onclick="switchWithdrawTab('redeem')" class="flex-1 py-3 text-xs font-bold uppercase rounded-xl transition wd-tab-inactive-style scale-btn">Redeem Code</button>
+            </div>
+
+            <!-- UPI TAB -->
+            <div id="wd-tab-upi" class="space-y-4 block">
+                <div class="bg-white p-4 rounded-2xl border border-borderLight flex gap-3 items-start shadow-sm">
+                    <i class="fa-solid fa-circle-info text-danger mt-0.5 text-lg"></i>
+                    <p class="text-[10px] text-ink font-bold leading-relaxed">Withdrawals are processed manually. Money will be sent directly to your UPI ID once approved by Admin.</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl border border-white shadow-raised">
+                    <div class="flex items-center gap-3 mb-5 border-b border-borderLight pb-3">
+                        <div class="bg-lilac p-1.5 rounded-lg border border-borderLight">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/UPI-Logo-vector.svg" alt="UPI" class="h-5">
+                        </div>
+                        <span class="font-black text-sm text-ink uppercase tracking-wide">UPI Transfer</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-[10px] text-textMuted font-bold uppercase mb-2 block tracking-wider ml-1">Enter Your UPI ID</label>
+                            <input type="text" id="withdraw-upi" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" class="auth-input font-mono" placeholder="e.g. 9999999999@ybl">
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1 ml-1">
+                                <span class="w-1 h-3.5 rounded-full wd-accent-bar inline-block"></span>
+                                <label class="text-[10px] text-textMuted font-bold uppercase block tracking-wider">Select Amount</label>
+                            </div>
+                            <p class="text-[10px] text-textMuted font-bold mb-2 ml-1">Min ₹30 - Max ₹1000 per request - ₹2000 per day</p>
+                            <div class="relative">
+                                <span class="absolute left-5 top-1/2 transform -translate-y-1/2 text-textMuted text-xl font-bold">₹</span>
+                                <input type="number" id="withdraw-amount-upi" inputmode="numeric" min="30" max="1000" step="1" class="auth-input text-xl font-black pl-12" placeholder="0">
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 mt-3">
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-upi', 30)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹30</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-upi', 50)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹50</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-upi', 100)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹100</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-upi', 500)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹500</button>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-withdraw-upi" onclick="requestWithdrawal('upi')" class="w-full btn-withdraw-now-grad text-white font-esports text-3xl py-3.5 mt-2 rounded-2xl scale-btn flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane text-xl text-white"></i> <span>WITHDRAW NOW</span>
+                        </button>
+                        <div class="banner-withdraw-secure-grad rounded-xl py-2.5 px-3 text-center text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-xs"></i>
+                            <span>100% SECURE · Paid in 3 to 12 Hours</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REDEEM CODE TAB -->
+            <div id="wd-tab-redeem" class="space-y-4 hidden">
+                <div class="bg-white p-4 rounded-2xl border border-borderLight flex gap-3 items-start shadow-sm">
+                    <i class="fa-solid fa-circle-info text-danger mt-0.5 text-lg"></i>
+                    <p class="text-[10px] text-ink font-bold leading-relaxed">Redeem codes are generated manually. The Google Play Redeem Code will appear in your history once approved by Admin.</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-3xl border border-white shadow-raised">
+                    <div class="flex items-center gap-3 mb-5 border-b border-borderLight pb-3">
+                        <div class="bg-lilac w-9 h-9 rounded-lg flex items-center justify-center border border-borderLight">
+                            <i class="fa-brands fa-google-play text-xl text-greenPro"></i>
+                        </div>
+                        <span class="font-black text-sm text-ink uppercase tracking-wide">Google Play Redeem Code</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1 ml-1">
+                                <span class="w-1 h-3.5 rounded-full wd-accent-bar inline-block"></span>
+                                <label class="text-[10px] text-textMuted font-bold uppercase block tracking-wider">Select Amount</label>
+                            </div>
+                            <p class="text-[10px] text-textMuted font-bold mb-2 ml-1">Min ₹30 - Max ₹1000 per request - ₹2000 per day</p>
+                            <div class="relative">
+                                <span class="absolute left-5 top-1/2 transform -translate-y-1/2 text-textMuted text-xl font-bold">₹</span>
+                                <input type="number" id="withdraw-amount-redeem" inputmode="numeric" min="30" max="1000" step="1" class="auth-input text-xl font-black pl-12" placeholder="0">
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 mt-3">
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-redeem', 30)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹30</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-redeem', 50)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹50</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-redeem', 100)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹100</button>
+                                <button type="button" onclick="setWithdrawAmount('withdraw-amount-redeem', 500)" class="border wd-amount-chip-accent text-xs font-black py-2.5 rounded-xl transition scale-btn">₹500</button>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-withdraw-redeem" onclick="requestWithdrawal('redeem')" class="w-full btn-withdraw-now-grad text-white font-esports text-3xl py-3.5 mt-2 rounded-2xl scale-btn flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane text-xl text-white"></i> <span>WITHDRAW NOW</span>
+                        </button>
+                        <div class="banner-withdraw-secure-grad rounded-xl py-2.5 px-3 text-center text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-xs"></i>
+                            <span>100% SECURE · Paid in 3 to 12 Hours</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="withdraw-loader" class="hidden flex-col items-center justify-center py-8 bg-white border border-white rounded-3xl shadow-raised">
+                <i class="fa-solid fa-circle-notch fa-spin text-royalBlue text-5xl drop-shadow-md"></i>
+                <p class="text-xs text-textMuted font-bold mt-4 tracking-widest uppercase">Processing Request...</p>
+            </div>
+
+            <!-- REQUEST HISTORY -->
+            <div class="mt-2">
+                <h4 class="text-xs font-bold text-ink uppercase border-b border-borderLight pb-2 mb-4 tracking-wide"><i class="fa-solid fa-clock-rotate-left mr-1 text-royalBlue"></i> Request History</h4>
+                <div id="withdrawal-history-list" class="space-y-3"></div>
+            </div>
+
+            <!-- WITHDRAW WITH CONFIDENCE -->
+            <div class="bg-white border border-white rounded-3xl p-5 shadow-raised">
+                <h3 class="font-esports text-2xl font-bold text-ink uppercase tracking-wide mb-3" id="withdraw-why-heading">Withdraw With Confidence</h3>
+                <div id="withdraw-why-container" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- WITHDRAWAL SUCCESS POPUP -->
+        <div id="withdraw-success-popup" class="hidden fixed inset-0 z-[600] bg-black/50 flex items-center justify-center p-4 backdrop-blur-md">
+            <div class="bg-white/95 backdrop-blur-xl border border-white rounded-[2rem] w-full max-w-sm relative p-8 shadow-2xl text-center pop-animate">
+                <div class="w-20 h-20 mx-auto bg-greenPro rounded-full flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-check text-4xl text-white"></i>
+                </div>
+                <h2 class="font-esports text-4xl text-ink leading-none mb-1">SUCCESS!</h2>
+                <p class="text-xs text-textMuted font-bold mb-6">Your request has been sent to the Admin.</p>
+
+                <div class="bg-lilac border border-borderLight p-4 rounded-2xl mb-6 text-left">
+                    <p class="text-[10px] text-ink font-bold mb-2 border-b border-borderLight pb-2"><i class="fa-solid fa-clock text-royalBlue mr-1"></i> Processed within 3 to 12 hours.</p>
+                    <p class="text-[10px] text-ink font-bold flex items-center justify-between gap-2">
+                        <span><i class="fa-solid fa-hashtag text-royalBlue mr-1"></i> WITHDRAWAL ID:</span>
+                        <span id="success-wd-id" onclick="copyTicketText(this.textContent)" class="font-mono bg-white border border-borderLight px-2 py-1 rounded-lg cursor-pointer shadow-sm scale-btn text-ink" title="Click to copy">---</span>
+                    </p>
+                </div>
+
+                <button type="button" onclick="closeSuccessPopup()" class="w-full bg-danger text-white font-bold text-sm py-4 rounded-2xl shadow-md scale-btn uppercase tracking-widest">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REDEEM DETAILS MODAL -->
+    <div id="modal-redeem-details" class="hidden fixed inset-0 z-[400] bg-black/50 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-white/95 backdrop-blur-xl border border-white rounded-[2rem] w-full max-w-sm p-8 shadow-2xl pop-animate relative text-center">
+            <button type="button" onclick="closeRedeemDetailsModal()" aria-label="Close" class="absolute top-4 right-4 text-textMuted hover:text-royalBlue bg-lilac w-8 h-8 rounded-full flex items-center justify-center border border-borderLight scale-btn"><i class="fa-solid fa-xmark"></i></button>
+
+            <div class="w-16 h-16 mx-auto bg-greenPro rounded-full flex items-center justify-center mb-3 shadow-md">
+                <i class="fa-brands fa-google-play text-3xl text-white"></i>
+            </div>
+            <h3 class="font-esports text-3xl font-bold text-ink leading-none">PLAY REDEEM CODE</h3>
+            <div id="redeem-detail-status" class="mt-2 mb-4"></div>
+
+            <div class="bg-lilac border border-borderLight rounded-2xl p-4 mb-4 text-left">
+                <div class="flex justify-between items-center mb-3 border-b border-borderLight pb-3">
+                    <div>
+                        <p class="text-[9px] text-textMuted font-bold uppercase mb-0.5 tracking-wider">Amount</p>
+                        <p id="redeem-detail-amount" class="text-sm font-black text-ink">₹ 0</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[9px] text-textMuted font-bold uppercase mb-0.5 tracking-wider">Withdrawal ID</p>
+                        <p id="redeem-detail-id" class="text-xs font-mono font-bold text-royalBlue bg-white px-2 py-1 rounded border border-borderLight">---</p>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <p class="text-[9px] text-textMuted font-bold uppercase tracking-wider">Requested On</p>
+                    <p id="redeem-detail-date" class="text-[10px] font-black text-ink">---</p>
+                </div>
+            </div>
+
+            <div class="bg-white border border-borderLight rounded-2xl p-5 text-center shadow-raised">
+                <p class="text-[10px] text-textMuted font-bold uppercase mb-2 tracking-widest">Your Code</p>
+                <div id="redeem-detail-code" class="font-mono text-xl font-black tracking-widest select-none text-ink break-all">XXXX-XXXX-XXXX-XXXX</div>
+                <p id="redeem-detail-copy-hint" class="text-[9px] text-greenPro font-bold mt-2 hidden">Tap the code to copy!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD MONEY SCREEN -->
+    <div id="screen-add-money" class="hidden fixed inset-0 z-50 bg-lilac flex flex-col slide-right">
+        <div class="w-full h-16 bg-white border-b border-borderLight px-4 flex items-center gap-4 shrink-0 shadow-sm z-10">
+            <button type="button" onclick="closeAddMoneyModal()" class="text-ink hover:text-royalBlue text-xl transition scale-btn px-2"><i class="fa-solid fa-arrow-left"></i></button>
+            <h1 class="font-esports text-[30px] font-bold text-ink leading-none m-0 mt-1">ADD MONEY</h1>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 space-y-5 relative max-w-md mx-auto w-full custom-scrollbar" style="padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));">
+            <div class="bg-white border border-white p-6 rounded-3xl shadow-raised">
+                <div class="flex gap-2 overflow-x-auto pb-2 mb-4">
+                    <button type="button" onclick="setAddAmount(10)" class="shrink-0 bg-lilac border border-borderLight text-ink text-xs font-black px-4 py-2 rounded-full hover:border-royalBlue hover:text-royalBlue transition scale-btn">₹10</button>
+                    <button type="button" onclick="setAddAmount(20)" class="shrink-0 bg-lilac border border-borderLight text-ink text-xs font-black px-4 py-2 rounded-full hover:border-royalBlue hover:text-royalBlue transition scale-btn">₹20</button>
+                    <button type="button" onclick="setAddAmount(50)" class="shrink-0 bg-lilac border border-borderLight text-ink text-xs font-black px-4 py-2 rounded-full hover:border-royalBlue hover:text-royalBlue transition scale-btn">₹50</button>
+                    <button type="button" onclick="setAddAmount(100)" class="shrink-0 bg-lilac border border-borderLight text-ink text-xs font-black px-4 py-2 rounded-full hover:border-royalBlue hover:text-royalBlue transition scale-btn">₹100</button>
+                    <button type="button" onclick="setAddAmount(500)" class="shrink-0 bg-lilac border border-borderLight text-ink text-xs font-black px-4 py-2 rounded-full hover:border-royalBlue hover:text-royalBlue transition scale-btn">₹500</button>
+                </div>
+
+                <div class="flex items-center justify-between mb-4 border-b border-borderLight pb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-lilac w-10 h-10 rounded-xl flex items-center justify-center border border-borderLight shrink-0">
+                            <i class="fa-solid fa-hand-holding-dollar text-royalBlue text-lg"></i>
+                        </div>
+                        <span class="font-black text-sm text-ink uppercase tracking-wide">Enter Amount</span>
+                    </div>
+                    <span class="text-[9px] text-danger font-bold">Min: ₹10 | Max: ₹1000</span>
+                </div>
+
+                <div class="relative mb-5">
+                    <span class="absolute left-5 top-1/2 transform -translate-y-1/2 text-textMuted text-3xl font-black">₹</span>
+                    <input type="number" id="add-amount" inputmode="numeric" min="10" max="1000" step="1" class="w-full auth-input text-4xl font-black py-6 px-5 pl-14 text-center" placeholder="0">
+                </div>
+
+                <button type="button" id="btn-pay-now" onclick="processPaymentGateway()" class="w-full btn-pay-now-grad text-white font-esports text-3xl py-4 rounded-2xl scale-btn flex items-center justify-center gap-2 border-none">
+                    <i class="fa-solid fa-shield-halved text-xl"></i> <span id="btn-pay-now-label">PAY NOW</span>
+                </button>
+
+                <p class="text-center text-[10px] font-bold text-textMuted mt-3">100% Secure Payment</p>
+
+                <div class="banner-secure-blue-glass rounded-2xl py-3 px-4 mt-3 text-center text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 -mt-3 -mr-3 w-12 h-12 bg-white opacity-15 rounded-full blur-md pointer-events-none"></div>
+                    <div class="absolute bottom-0 left-0 -mb-3 -ml-3 w-10 h-10 bg-white opacity-15 rounded-full blur-sm pointer-events-none"></div>
+                    <i class="fa-solid fa-shield-halved text-xs relative z-10"></i>
+                    <span class="relative z-10">100% SECURE · Safe • Fast • Reliable</span>
+                </div>
+            </div>
+
+            <!-- HOW TO ADD MONEY SAFELY -->
+            <div class="bg-white border border-white p-5 rounded-3xl shadow-raised">
+                <h3 class="font-esports text-2xl font-bold text-ink uppercase tracking-wide mb-3" id="add-money-heading">How to Add Money Safely</h3>
+                <div id="add-coins-points-container" class="grid grid-cols-2 gap-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODULAR SCRIPTS (same order as profile.html) -->
+    <script src="au_upload.js"></script>
+    <script src="wallet_ui.js"></script>
+    <script src="wallet_data.js"></script>
+    <script src="support_chat.js"></script>
+</body>
+</html>
